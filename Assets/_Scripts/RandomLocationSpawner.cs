@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class RandomLocationSpawner<TListItem> : MonoBehaviour 
+public class RandomLocationSpawner<TListItem> : MonoBehaviour
     where TListItem : MonoBehaviour {
-
-
     [Header("Spawn Bounds")]
     [SerializeField] private Vector3 _spawnBoundsMin;
     [SerializeField] private Vector3 _spawnBoundsMax;
@@ -91,13 +89,12 @@ public class RandomLocationSpawner<TListItem> : MonoBehaviour
         for (int i = 0; i < spawnCount; i++) {
             Vector3 spawnLocationVector = GetRandomSpawnLocation();
 
-            // Only spawn if the location is valid
             if (IsSpawnLocationValid(spawnLocationVector)) {
                 SpawnLocation.position = spawnLocationVector;
                 int randomPrefabIndex = UnityEngine.Random.Range(0, PrefabList.Count);
                 Transform spawnTransform = Instantiate(PrefabList[randomPrefabIndex], SpawnLocation);
                 _onSceneList.Add(spawnTransform.gameObject.GetComponent<TListItem>());
-                spawnTransform.parent = null; // Detach from the spawner
+                spawnTransform.parent = null;
             }
         }
     }

@@ -1,0 +1,40 @@
+using System;
+using UnityEngine;
+
+public class Wallet {
+    private static Wallet _instance;
+    public static Wallet Instance => _instance ??= new Wallet();
+
+    public static void ResetRun() {
+        _instance = new Wallet();
+    }
+
+    public event Action<int> OnCoinsChanged;
+    public event Action<int, Vector3?> OnCoinsGained;
+
+    public int Coins { get; private set; }
+    public int TotalEarned { get; private set; }
+
+    public int Earn(int baseAmount, Vector3? worldPos = null) {
+        if (baseAmount <= 0) {
+            return 0;
+        }
+        int amount = Mathf.Max(1, Mathf.RoundToInt(baseAmount * PlayerStats.Instance.Get(StatType.CoinMultiplier)));
+        Coins += amount;
+        TotalEarned += amount;
+        OnCoinsGained?.Invoke(amount, worldPos);
+        OnCoinsChanged?.Invoke(Coins);
+        return amount;
+    }
+
+    public bool CanAfford(int cost) => Coins >= cost;
+
+    public bool TrySpend(int cost) {
+        if (cost < 0 || Coins < cost) {
+            return false;
+        }
+        Coins -= cost;
+        OnCoinsChanged?.Invoke(Coins);
+        return true;
+    }
+}

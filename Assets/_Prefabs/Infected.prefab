@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 6755051514503198634}
   - component: {fileID: 8035576998907772307}
   - component: {fileID: 7078397912485035692}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Infected
   m_TagString: Untagged
   m_Icon: {fileID: 0}

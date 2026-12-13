@@ -1,4 +1,9 @@
+using UnityEngine;
 
 public interface IInfectable {
-    void Infect();
+    Transform transform { get; }
+    bool CanBeInfected { get; }
+    float InfectionProgress { get; }
+
+    void AddInfection(float amount);
 }

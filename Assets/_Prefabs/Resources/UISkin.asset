@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 131a5a1aeaaaa08439c67bcaac5106d6, type: 3}
+  m_Name: UISkin
+  m_EditorClassIdentifier: Assembly-CSharp::UISkin
+  BodyFont: {fileID: 12800000, guid: 40aff6703754fc34b8c030cf763bf848, type: 3}
+  TitleFont: {fileID: 12800000, guid: 90194f2202eaabe458a84cf8f5d98947, type: 3}
+  Parchment: {fileID: 21300000, guid: c00eae9ef7c8d38458c19d330a932c90, type: 3}
+  ParchmentCorners: {fileID: 21300000, guid: e06eb4505e149cd489e80357d587e9f7, type: 3}
+  Wood: {fileID: 21300000, guid: 2258e844fdb75d24584aa2a2efd661cd, type: 3}
+  WoodCorners: {fileID: 21300000, guid: c3480a6dd3459c04b9fde5937a99c94e, type: 3}
+  Frame: {fileID: 21300000, guid: d5f6164e19941f5438ef74be4b6a2e21, type: 3}
+  Metal: {fileID: 21300000, guid: 6c41da0c77d61184aa0d6690de95b9ef, type: 3}
+  Button: {fileID: 21300000, guid: e4ca78411d809c944a7aaa603e15a53e, type: 3}
+  ButtonRed: {fileID: 21300000, guid: 3bf3d92853ecec4418b0abb25b13a44b, type: 3}
+  ButtonGrey: {fileID: 21300000, guid: 15ea70aba23b28048b263e6f1b31ba50, type: 3}
+  BannerHanging: {fileID: 21300000, guid: 694df43efcbf6cb49b1cce17167cc346, type: 3}
+  BannerCurtain: {fileID: 21300000, guid: 840f9868e004780459c10446c36cb1cf, type: 3}
+  Ribbon: {fileID: 21300000, guid: ea1955a0204f0dd47b01bfd1ffc47523, type: 3}
+  BarBack: {fileID: 21300000, guid: 4ca38d45df082084a8c7a7a6dc15ce50, type: 3}
+  BarGreen: {fileID: 21300000, guid: 9ac63b1fdd921994399af2b7b2419a56, type: 3}
+  BarRed: {fileID: 21300000, guid: 40cea181a30724c47ab8aa309bd84f86, type: 3}
+  BarBlue: {fileID: 21300000, guid: 4308ff2f220406342b479076a2473034, type: 3}
+  BarWhite: {fileID: 21300000, guid: 9c69290cad7648847b49377418230278, type: 3}
+  BarSmallBack: {fileID: 21300000, guid: 6b845febdaf45194086301538d46cca5, type: 3}
+  BarSmallWhite: {fileID: 21300000, guid: 6d0cab869c3fcdd4b9d6452b5bc677ae, type: 3}
+  Round: {fileID: 21300000, guid: 58a3e4033d5f7854db721e6cd1ff12ea, type: 3}
+  RoundDark: {fileID: 21300000, guid: cf3f16304a8b3024db2d34c097bcc04f, type: 3}
+  RoundGrey: {fileID: 21300000, guid: 27b6d738462b3504fbb080e09219fbe5, type: 3}
+  MinimapRing: {fileID: 21300000, guid: 1d177d1e253207a43b78aa6b405eea4b, type: 3}
+  MinimapMask: {fileID: 21300000, guid: 27b6d738462b3504fbb080e09219fbe5, type: 3}
+  CompassNorth: {fileID: 21300000, guid: a266165ff717c0e449bc7d186518ce90, type: 3}
+  PlayerArrow: {fileID: 21300000, guid: 7efac32b997c73a4492fc6255ca5fa6b, type: 3}
+  IconHealthy: {fileID: 21300000, guid: b92716926e3cf0d46891f15f805ff647, type: 3}
+  IconInfected: {fileID: 21300000, guid: fdc15a42bd74cff47aaac5038bf86cb8, type: 3}
+  IconPatientZero: {fileID: 21300000, guid: 378bbdaa46b149248ac46f74d59175fd, type: 3}
+  IconCrate: {fileID: 21300000, guid: 344b7cd56a31783418b4a72245148038, type: 3}
+  IconLoot: {fileID: 21300000, guid: 5253a0a000b38464eb2500127a6b5310, type: 3}
+  IconHeart: {fileID: 21300000, guid: fdc15a42bd74cff47aaac5038bf86cb8, type: 3}
+  IconHeartEmpty: {fileID: 21300000, guid: b92716926e3cf0d46891f15f805ff647, type: 3}
+  IconCoin: {fileID: 21300000, guid: 5253a0a000b38464eb2500127a6b5310, type: 3}
+  IconStar: {fileID: 21300000, guid: 344b7cd56a31783418b4a72245148038, type: 3}
+  PatternDiagonal: {fileID: 21300000, guid: df29ff688a2fa08408d9505c1301ee4c, type: 3}
+  PatternDiagonalRed: {fileID: 21300000, guid: fcc71f9627be5f34fabc6d7f1b64a429, type: 3}
+  PatternGrid: {fileID: 21300000, guid: 427ae0af95820e94eaf841437340c5d6, type: 3}
+  InkDark: {r: 0.33, g: 0.2, b: 0.11, a: 1}
+  InkLight: {r: 1, g: 0.95, b: 0.85, a: 1}
+  Shadow: {r: 0.29, g: 0.18, b: 0.08, a: 0.9}
+  Highlight: {r: 0.55, g: 0.85, b: 0.3, a: 1}
+  Danger: {r: 0.9, g: 0.3, b: 0.25, a: 1}

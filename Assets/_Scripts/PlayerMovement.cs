@@ -4,7 +4,6 @@ using UnityEngine;
 [RequireComponent(typeof(Player))]
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour {
-
     private Player _player;
     private CharacterController _characterController;
     private float _currentVelocity;
@@ -15,21 +14,19 @@ public class PlayerMovement : MonoBehaviour {
         _characterController = GetComponent<CharacterController>();
     }
     private void Update() {
-        if (_player.CurrentState == PlayerStates.Died) {
+        if (_player.CurrentState == PlayerStates.Died || !GameManager.IsPlaying) {
+            _player.CurrentState = PlayerStates.Idle;
             return;
         }
         AddGravity();
         Vector2 inputVector = InputController.Instance.GetInputVectorNormalized();
         Vector3 moveDirection = new Vector3(inputVector.x, 0, inputVector.y);
         if (inputVector != Vector2.zero) {
-            // Player is moving
             float speed = _player.Speed;
             Move(moveDirection, speed);
-            // Orient the player in the direction of movement
             OrientBody(moveDirection);
         }
         else {
-            // Player is idle
             _player.CurrentState = PlayerStates.Idle;
         }
     }
@@ -49,13 +46,11 @@ public class PlayerMovement : MonoBehaviour {
         else {
             verticalVelocity = 0;
         }
-        // Move the player down
         _player.CurrentState = PlayerStates.Falling;
         _characterController.Move(Vector3.up * verticalVelocity * Time.deltaTime);
     }
 
     private void Move(Vector3 moveDir, float speed) {
-        // moveDir = transform.TransformDirection(moveDir);
         _characterController.Move(moveDir * Time.deltaTime * speed);
         _player.CurrentState = PlayerStates.Running;
     }

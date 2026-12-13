@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 920db055fe77148468aae2fca431863c, type: 3}
+  m_Name: GameFX
+  m_EditorClassIdentifier: Assembly-CSharp::GameFX
+  CoinPickup: {fileID: 925313102974892751, guid: 230173173b8d93b44b7751da4160966b, type: 3}
+  PotionPickup: {fileID: 7253514321692987900, guid: 83daf55a8b9282b46a59c7c03b20ec2f, type: 3}
+  HeartPickup: {fileID: 5168823750921219022, guid: 0af29890d0f86814ea146908b39e1bc5, type: 3}
+  BuffPickup: {fileID: 7583478417851434823, guid: c4904901063f73747aec2fa0852227c3, type: 3}
+  ConsumablePickup: {fileID: 243428197791637187, guid: 454b8c2b7205e2b45925c356591e7125, type: 3}
+  CratePickup: {fileID: 6090134821332046950, guid: 8ac8e74c2dbf313479a6bd94da019486, type: 3}
+  PotionProjectile: {fileID: 5252396150359494838, guid: 9b1880faf6399e34183c26364bfd02e2, type: 3}
+  PotionSplash: {fileID: 2865358348138163918, guid: 1e566887cd527cd48966616f5b612530, type: 3}
+  CureBurst: {fileID: 4005194046455103206, guid: b1b2ca6e6a337c54fb03fff5940d1ef6, type: 3}
+  BruteWeakened: {fileID: 1786491308431723008, guid: cb1624a7b57bfa84ab6b7f3ca01d26ed, type: 3}
+  VillagerInfected: {fileID: 4965352199959266901, guid: 8aba4cecb38034248b8ce35fe8309caa, type: 3}
+  PatientZeroReveal: {fileID: 1134647358118363225, guid: b6b93c2b4dab0424bb98e1fa9cbe6011, type: 3}
+  InfectedAura: {fileID: 2774508323278817833, guid: b1cc717a5f76e854999b1e6ee90eb78d, type: 3}
+  PatientZeroAura: {fileID: 1087678485242240486, guid: 7a040d2744f76ff438600cfc27be1b7c, type: 3}
+  StunStars: {fileID: 7377988855905067686, guid: 111d131d4d012894d9531e69e8225739, type: 3}
+  PlayerHurt: {fileID: 6903288967881897838, guid: 7894e8fb0451de94c994b01f261adaf4, type: 3}
+  SpeedTrail: {fileID: 3271218348402504831, guid: 0669e7994e5151d4aaf9d61ec014e45a, type: 3}
+  ImmunityShield: {fileID: 6339722584209520140, guid: 0d47e3b0a44e0e54eb36556923ea0a5a, type: 3}
+  CalmingBell: {fileID: 3644568306503833985, guid: bbff8927e9cf7d9479ae44b49d668550, type: 3}
+  BuffTaken: {fileID: 439742889981857219, guid: 1b461fec324d4264cb313e45661f142b, type: 3}
+  CoinCollect: {fileID: 1446511390643887860, guid: b6ef4a7007bd7fb4ead2aeaad30d37a6, type: 3}
+  CoinBurst: {fileID: 7517534528761335251, guid: 33a83f9646c2f5f44bdc5c79f2650ccc, type: 3}
+  ItemCollect: {fileID: 2595789424808671127, guid: 795b04f2b7efedb41a99fd4c03708898, type: 3}
+  HealCollect: {fileID: 8709964230078997301, guid: 59594ed4e2968ee478291748602dc031, type: 3}
+  CrateLand: {fileID: 8907268703943716633, guid: d00d4f3aa8e10324b8142575e768aa8d, type: 3}
+  CrateOpen: {fileID: 4763240548563045000, guid: 9aac5f23d33a3e049b56c598373010cc, type: 3}
+  MultiCure: {fileID: 6791841090146678637, guid: 7b8449014ec19b4439fcadefa1c2e8cc, type: 3}
+  SplashScalePerMetre: 0.35
+  MaxOneShotLifetime: 4
