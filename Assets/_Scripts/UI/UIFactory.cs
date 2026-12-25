@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -167,7 +168,7 @@ public static class UIFactory {
         colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
         colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f);
         b.colors = colors;
-        b.onClick.AddListener(() => onClick?.Invoke());
+        b.onClick.AddListener(() => { SFX.Play(SFX.Click, 0.7f); onClick?.Invoke(); });
         bool lightFace = Skinned && (style == ButtonStyle.Parchment || style == ButtonStyle.Wood);
         label = lightFace
             ? InkLabel("Label", img.transform, text, fontSize, TextAnchor.MiddleCenter, FontStyle.Bold)
@@ -204,31 +205,79 @@ public static class UIFactory {
     }
 }
 
-public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler {
-    private float _target = 1f;
-    private float _scale = 1f;
-    private Selectable _selectable;
+public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler {
+    public float HoverScale = 1.06f;
+    public float PressScale = 0.94f;
 
-    private void Awake() => _selectable = GetComponent<Selectable>();
+    private Selectable _selectable;
+    private Vector3 _base = Vector3.one;
+    private bool _hover;
+    private bool _pressed;
+    private bool _selected;
+    private float _target = 1f;
+
+    private void Awake() {
+        _selectable = GetComponent<Selectable>();
+        _base = transform.localScale;
+        if (_base.sqrMagnitude < 0.0001f) _base = Vector3.one;
+    }
 
     private void OnDisable() {
+        transform.DOKill();
+        _hover = false;
+        _pressed = false;
+        _selected = false;
         _target = 1f;
-        _scale = 1f;
-        transform.localScale = Vector3.one;
+        transform.localScale = _base;
+    }
+
+    private bool Active => _selectable == null || _selectable.interactable;
+
+    private void Refresh() {
+        float target = !Active ? 1f : _pressed ? PressScale : (_hover || _selected) ? HoverScale : 1f;
+        if (Mathf.Approximately(target, _target) && DOTween.IsTweening(transform)) return;
+        bool growing = target > _target;
+        _target = target;
+        Tweens.Init();
+        transform.DOKill();
+        float duration = _pressed ? 0.08f : growing ? 0.2f : 0.16f;
+        Ease ease = growing && !_pressed ? Ease.OutBack : Ease.OutQuad;
+        transform.DOScale(_base * target, duration).SetEase(ease, 1.2f).SetUpdate(true).SetLink(gameObject);
     }
 
     public void OnPointerEnter(PointerEventData e) {
-        if (_selectable == null || _selectable.interactable) _target = 1.05f;
+        _hover = true;
+        EventSystem es = EventSystem.current;
+        if (Active && es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject != gameObject)
+            es.SetSelectedGameObject(null);
+        Refresh();
     }
 
-    public void OnPointerExit(PointerEventData e) => _target = 1f;
+    public void OnPointerExit(PointerEventData e) {
+        _hover = false;
+        _pressed = false;
+        EventSystem es = EventSystem.current;
+        if (es != null && es.currentSelectedGameObject == gameObject) es.SetSelectedGameObject(null);
+        Refresh();
+    }
+
     public void OnPointerDown(PointerEventData e) {
-        if (_selectable == null || _selectable.interactable) _target = 0.95f;
+        _pressed = true;
+        Refresh();
     }
-    public void OnPointerUp(PointerEventData e) => _target = 1.05f;
 
-    private void Update() {
-        _scale = Mathf.MoveTowards(_scale, _target, Time.unscaledDeltaTime * 2f);
-        transform.localScale = Vector3.one * _scale;
+    public void OnPointerUp(PointerEventData e) {
+        _pressed = false;
+        Refresh();
+    }
+
+    public void OnSelect(BaseEventData e) {
+        _selected = true;
+        Refresh();
+    }
+
+    public void OnDeselect(BaseEventData e) {
+        _selected = false;
+        Refresh();
     }
 }

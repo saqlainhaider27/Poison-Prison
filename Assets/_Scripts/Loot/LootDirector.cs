@@ -59,6 +59,7 @@ public class LootDirector : MonoBehaviour {
             Vector3 avoid = Player.Exists ? Player.Instance.transform.position : Vector3.zero;
             if (VillageArea.Instance.TryFindOpenGround(out Vector3 spot, avoid, 6f, 40, 0.9f)) {
                 Pickup.Spawn(PickupKind.Crate, spot);
+                SFX.Play(SFX.Crate, 0.8f);
                 GameEvents.Toast("A supply crate has dropped!", new Color(1f, 0.85f, 0.3f));
             }
             return;

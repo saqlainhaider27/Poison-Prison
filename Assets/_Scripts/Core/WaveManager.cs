@@ -209,6 +209,7 @@ public class WaveManager : MonoBehaviour {
         }
         GameEvents.Toast(zeros > 1 ? $"{zeros} patient zeros have appeared! They can't be cured." : "Patient zero has appeared! It can't be cured.", new Color(1f, 0.35f, 0.3f));
         SFX.Play(SFX.Warning);
+        SFX.Play(SFX.PatientZero, 0.9f);
     }
 
     private void CompleteWave(bool overrun) {

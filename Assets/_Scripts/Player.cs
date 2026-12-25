@@ -116,6 +116,11 @@ public class Player : Singleton<Player>, IInfectable {
         OnHealthChanged?.Invoke();
     }
 
+    public void RestoreHealth(int health) {
+        Health = health > 0 ? Mathf.Clamp(health, 1, MaxHealth) : MaxHealth;
+        OnHealthChanged?.Invoke();
+    }
+
     public void SyncMaxHealth(int gained) {
         Health = Mathf.Clamp(Health + Mathf.Max(0, gained), 0, MaxHealth);
         OnHealthChanged?.Invoke();

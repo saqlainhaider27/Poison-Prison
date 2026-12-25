@@ -35,6 +35,23 @@ public class Inventory {
 
     public bool IsFull(ConsumableType type) => Count(type) >= Capacity(type);
 
+    public int[] Snapshot() {
+        var values = (ConsumableType[])Enum.GetValues(typeof(ConsumableType));
+        var counts = new int[values.Length];
+        for (int i = 0; i < values.Length; i++) counts[i] = Count(values[i]);
+        return counts;
+    }
+
+    public void Restore(int[] counts) {
+        if (counts == null) return;
+        var values = (ConsumableType[])Enum.GetValues(typeof(ConsumableType));
+        _counts.Clear();
+        for (int i = 0; i < values.Length && i < counts.Length; i++) {
+            _counts[values[i]] = Mathf.Clamp(counts[i], 0, Capacity(values[i]));
+        }
+        OnChanged?.Invoke();
+    }
+
     public int Add(ConsumableType type, int amount = 1) {
         int space = Capacity(type) - Count(type);
         int added = Mathf.Clamp(amount, 0, Mathf.Max(0, space));

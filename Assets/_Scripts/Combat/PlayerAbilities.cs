@@ -117,8 +117,8 @@ public class PlayerAbilities : MonoBehaviour {
     }
 
     private Vector3 GroundAt(Vector3 point) {
-        int mask = ~LayerMask.GetMask("Player", "Villager", "Ignore Raycast", "UI");
-        if (Physics.Raycast(point + Vector3.up * 20f, Vector3.down, out RaycastHit hit, 40f, mask, QueryTriggerInteraction.Ignore)) {
+        int mask = GroundLayer.Mask;
+        if (Physics.Raycast(point + Vector3.up * 60f, Vector3.down, out RaycastHit hit, 120f, mask, QueryTriggerInteraction.Ignore)) {
             return hit.point;
         }
         point.y = transform.position.y;
@@ -196,8 +196,8 @@ public class PlayerAbilities : MonoBehaviour {
         Camera cam = Camera.main;
         if (cam != null) {
             Ray ray = cam.ScreenPointToRay(screenPos);
-            int mask = ~LayerMask.GetMask("Player", "Villager", "Ignore Raycast", "UI");
-            if (Physics.Raycast(ray, out RaycastHit hit, 500f, mask, QueryTriggerInteraction.Ignore)) {
+            int mask = GroundLayer.Mask;
+            if (Physics.Raycast(ray, out RaycastHit hit, 1000f, mask, QueryTriggerInteraction.Ignore)) {
                 target = hit.point;
             }
             else {
@@ -238,16 +238,21 @@ public class PlayerAbilities : MonoBehaviour {
                 }
                 _player.ClearInfection();
                 _player.Heal(1);
+                SFX.Play(SFX.Drink, 0.9f);
                 break;
             case ConsumableType.SpeedTonic:
                 PlayerStats.Instance.AddEffect(TimedEffect.SpeedBurst, 8f);
+                SFX.Play(SFX.Drink, 0.7f, 1.1f);
+                SFX.Play(SFX.Speed, 0.8f);
                 break;
             case ConsumableType.GarlicWard:
                 PlayerStats.Instance.AddEffect(TimedEffect.Immunity, 6f);
+                SFX.Play(SFX.Ward, 0.9f);
                 break;
             case ConsumableType.CalmingBell:
                 SplashEffect.Spawn(transform.position, BELL_RADIUS, new Color(0.8f, 0.5f, 1f, 0.35f));
                 GameFX.Play(l => l.CalmingBell, transform.position);
+                SFX.Play(SFX.Bell, 1f);
                 foreach (Infected inf in Infected.AllInfected) {
                     if ((inf.transform.position - transform.position).sqrMagnitude <= BELL_RADIUS * BELL_RADIUS) {
                         inf.Stun(BELL_STUN);

@@ -1,3 +1,4 @@
+using DG.Tweening;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -22,6 +23,8 @@ public class Pickup : MonoBehaviour {
     public int Amount { get; private set; }
 
     private Transform _visual;
+    private bool _spinning;
+    private bool _hovering;
     private Renderer _marker;
     private float _spawnTime;
     private Vector3 _velocity;
@@ -48,7 +51,7 @@ public class Pickup : MonoBehaviour {
         Vector3 scale;
         switch (kind) {
             case PickupKind.Coins:      shape = PrimitiveType.Cylinder; color = new Color(1f, 0.82f, 0.2f); scale = new Vector3(0.38f, 0.04f, 0.38f); break;
-            case PickupKind.Potion:     shape = PrimitiveType.Sphere;   color = new Color(0.3f, 1f, 0.5f);  scale = Vector3.one * 0.5f; break;
+            case PickupKind.Potion:     shape = PrimitiveType.Sphere;   color = new Color(1f, 0.55f, 0.15f);  scale = Vector3.one * 0.5f; break;
             case PickupKind.Heart:      shape = PrimitiveType.Cube;     color = new Color(1f, 0.25f, 0.3f); scale = Vector3.one * 0.42f; break;
             case PickupKind.Consumable: shape = PrimitiveType.Capsule;  color = new Color(0.45f, 0.7f, 1f); scale = Vector3.one * 0.38f; break;
             case PickupKind.Crate:      shape = PrimitiveType.Cube;     color = new Color(0.55f, 0.35f, 0.18f); scale = Vector3.one * 0.9f; break;
@@ -94,7 +97,11 @@ public class Pickup : MonoBehaviour {
             float d = kind == PickupKind.Crate ? 2.2f : 1.2f;
             marker.transform.localScale = new Vector3(d, 0.01f, d);
             Color mc = kind == PickupKind.Crate ? new Color(1f, 0.8f, 0.2f, 0.35f) : new Color(color.r, color.g, color.b, 0.35f);
-            VisualUtil.SetColor(marker, mc, 0f, transparent: true);
+            Renderer markerRenderer = marker.GetComponent<Renderer>();
+            Color ringColor = new Color(mc.r, mc.g, mc.b, 0.75f);
+            if (!FXMaterials.Ring(markerRenderer, ringColor, 0.14f, kind == PickupKind.Crate ? 12f : 8f, 0f, 0.1f, 0.3f, 0.5f)) {
+                VisualUtil.SetColor(marker, mc, 0f, transparent: true);
+            }
             p._marker = marker.GetComponent<Renderer>();
         }
 
@@ -193,28 +200,36 @@ public class Pickup : MonoBehaviour {
 
     private void AnimateVisual(float age, float lifetime) {
         if (_visual == null) return;
-        if (Kind == PickupKind.Crate) {
-            float t = Mathf.Clamp01(age / 0.8f);
-            float y = Mathf.Lerp(18f, 0.45f, t * t);
-            _visual.localPosition = Vector3.up * y;
-            if (t >= 1f && !_landed) {
-                _landed = true;
-                SplashEffect.Spawn(transform.position, 1.6f, new Color(0.8f, 0.65f, 0.4f, 0.5f));
-                GameFX.Play(l => l.CrateLand, transform.position);
-                SFX.Play(SFX.Splash, 0.4f, 0.6f);
+        if (!_spinning) {
+            _spinning = true;
+            float period = Kind == PickupKind.Crate ? 12f : Kind == PickupKind.Coins ? 0.67f : 2.4f;
+            _visual.DOLocalRotate(new Vector3(0f, 360f, 0f), period, RotateMode.LocalAxisAdd)
+                .SetEase(Ease.Linear).SetLoops(-1, LoopType.Incremental).SetUpdate(false).SetLink(_visual.gameObject);
+            if (Kind == PickupKind.Crate) {
+                _visual.localPosition = Vector3.up * 18f;
+                _visual.DOLocalMoveY(0.45f, 0.8f).SetEase(Ease.InQuad).SetUpdate(false).SetLink(_visual.gameObject).OnComplete(Land);
             }
-            _visual.localRotation = Quaternion.Euler(0f, age * 30f, 0f);
         }
-        else {
-            float hover = _grounded ? 0.5f + Mathf.Sin(age * 4f) * 0.12f : 0f;
-            _visual.localPosition = Vector3.up * hover;
-            _visual.Rotate(0f, (Kind == PickupKind.Coins ? 540f : 150f) * Time.deltaTime, 0f, Space.World);
+        if (Kind != PickupKind.Crate && _grounded && !_hovering) {
+            _hovering = true;
+            _visual.localPosition = Vector3.up * 0.38f;
+            _visual.DOLocalMoveY(0.62f, 0.78f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(false).SetLink(_visual.gameObject);
+            _visual.DOPunchScale(Vector3.one * 0.35f, 0.35f, 6, 0.5f).SetUpdate(false).SetLink(_visual.gameObject);
         }
         bool blink = age > lifetime - 4f && Mathf.Repeat(age * 6f, 1f) < 0.35f;
         _visual.gameObject.SetActive(!blink);
         if (_marker != null) {
             _marker.enabled = _grounded || Kind == PickupKind.Crate;
         }
+    }
+
+    private void Land() {
+        if (_landed) return;
+        _landed = true;
+        SplashEffect.Spawn(transform.position, 1.6f, new Color(0.8f, 0.65f, 0.4f, 0.5f));
+        GameFX.Play(l => l.CrateLand, transform.position);
+        SFX.Play(SFX.Splash, 0.4f, 0.6f);
+        if (_visual != null) _visual.DOPunchScale(new Vector3(0.25f, -0.3f, 0.25f), 0.45f, 5, 0.6f).SetUpdate(false).SetLink(_visual.gameObject);
     }
 
     private void Collect() {
@@ -235,7 +250,7 @@ public class Pickup : MonoBehaviour {
                     Announce($"Potions full: +{c} coins", new Color(1f, 0.85f, 0.3f), pos);
                 }
                 else {
-                    Announce("+1 Splash Potion", new Color(0.4f, 1f, 0.6f), pos);
+                    Announce("+1 Splash Potion", new Color(1f, 0.65f, 0.3f), pos);
                 }
                 SFX.Play(SFX.PowerUp, 0.6f);
                 break;

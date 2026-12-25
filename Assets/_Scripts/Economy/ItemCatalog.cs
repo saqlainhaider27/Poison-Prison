@@ -41,7 +41,7 @@ public static class ItemCatalog {
 
     public static readonly List<ConsumableDef> Consumables = new List<ConsumableDef> {
         new ConsumableDef { Type = ConsumableType.SplashPotion, Name = "Splash Potion", Price = 12, Hotkey = "LMB",
-            Description = "Throw at the cursor. Cures infected villagers in the splash (not patient zero).", Color = new Color(0.3f, 0.9f, 0.5f) },
+            Description = "Throw at the cursor. Cures infected villagers in the splash (not patient zero).", Color = new Color(1f, 0.58f, 0.18f) },
         new ConsumableDef { Type = ConsumableType.Antidote, Name = "Antidote", Price = 20, Hotkey = "1",
             Description = "Clears your infection and restores 1 heart.", Color = new Color(0.4f, 0.7f, 1f) },
         new ConsumableDef { Type = ConsumableType.SpeedTonic, Name = "Speed Tonic", Price = 15, Hotkey = "2",

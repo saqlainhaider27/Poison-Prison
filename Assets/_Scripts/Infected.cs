@@ -34,6 +34,8 @@ public class Infected : Villager {
     private float _variantRange = 1f;
     private Renderer _aura;
     private GameObject _auraFx;
+    private Renderer[] _bodyRenderers;
+    private Material _glowMat;
 
     public bool IsChasingPlayer { get; private set; }
     public InfectedVariant Variant { get; private set; } = InfectedVariant.Normal;
@@ -134,7 +136,27 @@ public class Infected : Villager {
         _aura.transform.localScale = new Vector3(d, 0.01f, d);
         Color c = IsPatientZero ? PatientZeroColor : VariantColor(Variant);
         c.a = IsPatientZero ? 0.4f : 0.28f;
-        VisualUtil.SetColor(_aura.gameObject, c, 0f, transparent: true);
+        Color hdr = new Color(c.r, c.g, c.b, IsPatientZero ? 0.7f : 0.5f);
+        if (!FXMaterials.Ring(_aura, hdr, IsPatientZero ? 0.3f : 0.18f, IsPatientZero ? 10f : 0f, 0.6f, 0.06f, 0.25f, 0.35f)) {
+            VisualUtil.SetColor(_aura.gameObject, c, 0f, transparent: true);
+        }
+        UpdateGlow();
+    }
+
+    private void UpdateGlow() {
+        if (_bodyRenderers == null) {
+            var list = new System.Collections.Generic.List<Renderer>();
+            foreach (Renderer r in GetComponentsInChildren<Renderer>(true)) {
+                if (r == _aura) continue;
+                if (r is SkinnedMeshRenderer || r is MeshRenderer) list.Add(r);
+            }
+            _bodyRenderers = list.ToArray();
+        }
+        Color gc = IsPatientZero ? PatientZeroColor : VariantColor(Variant);
+        Material glow = FXMaterials.Glow(gc, IsPatientZero ? 0.7f : 0.35f);
+        if (glow == null) return;
+        FXMaterials.SetGlow(_bodyRenderers, glow, _glowMat);
+        _glowMat = glow;
     }
 
     private void Update() {

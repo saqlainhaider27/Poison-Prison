@@ -80,6 +80,7 @@ public class VillageGenerator : MonoBehaviour {
 
         StreetPattern pattern = PickPattern();
         BuildGround(ground, pattern);
+        if (GroundLayer.Layer >= 0) GroundLayer.Apply(ground, GroundLayer.Layer);
         BuildWalls(walls);
         BuildPlaza(props);
         BuildBuildings(buildings);

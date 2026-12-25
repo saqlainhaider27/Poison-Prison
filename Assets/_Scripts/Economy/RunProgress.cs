@@ -18,12 +18,30 @@ public class RunProgress {
     public int UpgradeLevel(UpgradeDef def) => _upgradeLevels.TryGetValue(def.Id, out int l) ? l : 0;
     public int BuffStacks(BuffDef def) => _buffStacks.TryGetValue(def.Id, out int s) ? s : 0;
     public IReadOnlyDictionary<string, int> AllBuffStacks => _buffStacks;
+    public IReadOnlyDictionary<string, int> AllUpgradeLevels => _upgradeLevels;
+
+    public void Restore(Dictionary<string, int> upgrades, Dictionary<string, int> buffs) {
+        foreach (UpgradeDef def in ItemCatalog.Upgrades) {
+            if (!upgrades.TryGetValue(def.Id, out int level)) continue;
+            level = Mathf.Clamp(level, 0, def.MaxLevel);
+            for (int i = 0; i < level; i++) def.Apply?.Invoke();
+            if (level > 0) _upgradeLevels[def.Id] = level;
+        }
+        foreach (BuffDef def in ItemCatalog.Buffs) {
+            if (!buffs.TryGetValue(def.Id, out int stacks)) continue;
+            stacks = Mathf.Clamp(stacks, 0, def.MaxStacks);
+            for (int i = 0; i < stacks; i++) def.Apply?.Invoke();
+            if (stacks > 0) _buffStacks[def.Id] = stacks;
+        }
+        OnChanged?.Invoke();
+    }
 
     public bool IsMaxed(UpgradeDef def) => UpgradeLevel(def) >= def.MaxLevel;
     public int UpgradeCost(UpgradeDef def) => def.CostForLevel(UpgradeLevel(def));
 
     public bool TryBuyUpgrade(UpgradeDef def) {
         if (IsMaxed(def) || !Wallet.Instance.TrySpend(UpgradeCost(def))) {
+            SFX.Play(SFX.Denied, 0.8f);
             return false;
         }
         _upgradeLevels[def.Id] = UpgradeLevel(def) + 1;
@@ -35,6 +53,7 @@ public class RunProgress {
 
     public bool TryBuyConsumable(ConsumableDef def) {
         if (Inventory.Instance.IsFull(def.Type) || !Wallet.Instance.TrySpend(def.Price)) {
+            SFX.Play(SFX.Denied, 0.8f);
             return false;
         }
         Inventory.Instance.Add(def.Type, 1);

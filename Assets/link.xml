@@ -1,0 +1,8 @@
+<linker>
+  <assembly fullname="ESave" preserve="all" />
+  <assembly fullname="Newtonsoft.Json" preserve="all" />
+  <assembly fullname="DOTween" preserve="all" />
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="SaveAot" preserve="all" />
+  </assembly>
+</linker>

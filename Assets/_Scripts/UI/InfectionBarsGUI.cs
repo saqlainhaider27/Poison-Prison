@@ -15,8 +15,7 @@ public class InfectionBarsGUI : MonoBehaviour {
         if (cam == null) {
             return;
         }
-        FloatingText.Draw(cam);
-        if (!GameManager.IsPlaying) {
+        if (!GameManager.InWave || PauseMenu.IsPaused) {
             return;
         }
 

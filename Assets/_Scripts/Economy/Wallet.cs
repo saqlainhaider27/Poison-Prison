@@ -29,6 +29,12 @@ public class Wallet {
 
     public bool CanAfford(int cost) => Coins >= cost;
 
+    public void Restore(int coins, int totalEarned) {
+        Coins = Mathf.Max(0, coins);
+        TotalEarned = Mathf.Max(Coins, totalEarned);
+        OnCoinsChanged?.Invoke(Coins);
+    }
+
     public bool TrySpend(int cost) {
         if (cost < 0 || Coins < cost) {
             return false;

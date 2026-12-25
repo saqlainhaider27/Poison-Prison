@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 using static UIFactory;
@@ -26,8 +27,14 @@ public class GameHUD : MonoBehaviour {
     private Text _comboLabel;
     private RectTransform _comboFill;
     private RectTransform _comboRoot;
-    private float _coinPunch;
     private RectTransform _coinPanel;
+    private RectTransform _draftWindow;
+    private RectTransform _shopWindow;
+    private RectTransform _gameOverWindow;
+    private int _lastCountdown = -1;
+    private int _lastHealth = -1;
+    private Tween _timerPulse;
+    private readonly Dictionary<ConsumableType, int> _lastCounts = new Dictionary<ConsumableType, int>();
 
     public RectTransform HudRoot => _hud;
     private Text _countsLabel;
@@ -42,7 +49,7 @@ public class GameHUD : MonoBehaviour {
 
     private RectTransform _toastRoot;
     private RectTransform _hotbar;
-    private readonly List<(RectTransform root, Text text, Image bg, float until)> _toasts = new List<(RectTransform, Text, Image, float)>();
+    private readonly List<RectTransform> _toasts = new List<RectTransform>();
 
     private RectTransform _draftScreen;
     private RectTransform _draftCardsRoot;
@@ -90,7 +97,7 @@ public class GameHUD : MonoBehaviour {
         BuildGameOverScreen();
 
         GameEvents.OnToast += ShowToast;
-        Wallet.Instance.OnCoinsGained += (amount, pos) => _coinPunch = 1f;
+        Wallet.Instance.OnCoinsGained += (amount, pos) => { if (_coinPanel != null) Tweens.Punch(_coinPanel, 0.18f, 0.35f); };
         _gm.OnStateChanged += HandleStateChanged;
         RunProgress.Instance.OnChanged += RefreshShop;
         Wallet.Instance.OnCoinsChanged += _ => RefreshShop();
@@ -278,7 +285,7 @@ public class GameHUD : MonoBehaviour {
     private void BuildDraftScreen() {
         _draftScreen = BuildScreen("Draft", Overlay, k => k.PatternDiagonal, new Color(1f, 1f, 1f, 0.05f));
         Image window = Plaque("Window", _draftScreen, 0.8f);
-        window.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1320, 700));
+        _draftWindow = window.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1320, 700));
         HeaderPlate(window.transform, "CHOOSE A BLESSING", 620, false);
         Text sub = Light("Sub", window.transform, "Pick one. It lasts for the rest of the run.", 26, TextAnchor.MiddleCenter);
         TopStretch(sub.rectTransform, -66, 36, 40);
@@ -338,6 +345,7 @@ public class GameHUD : MonoBehaviour {
         Image window = Plaque("Window", _shopScreen, 0.8f);
         RectTransform w = window.rectTransform;
         w.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -26), new Vector2(1720, 930));
+        _shopWindow = w;
 
         _shopHeader = HeaderPlate(w, "", 640, false);
         _shopSummary = Light("Summary", w, "", 22, TextAnchor.MiddleCenter);
@@ -428,27 +436,51 @@ public class GameHUD : MonoBehaviour {
     private void BuildGameOverScreen() {
         _gameOverScreen = BuildScreen("GameOver", new Color(0.16f, 0.03f, 0.02f, 0.82f), k => k.PatternDiagonalRed, new Color(1f, 1f, 1f, 0.05f));
         Image window = Plaque("Window", _gameOverScreen, 0.85f);
-        window.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(920, 580));
+        _gameOverWindow = window.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(920, 600));
         _gameOverTitle = HeaderPlate(window.transform, "YOU HAVE BEEN INFECTED", 760, true);
         Image inner = SkinPanel("Stats", window.transform, k => k.Parchment, Color.clear, 1.1f);
         TopStretch(inner.rectTransform, -78, 300, 56);
         _gameOverStats = InkLabel("StatsLabel", inner.transform, "", 28, TextAnchor.MiddleCenter);
         _gameOverStats.supportRichText = true;
         _gameOverStats.rectTransform.Stretch(24);
-        Button restart = CreateButton("Restart", window.transform, "Start over from wave 1", 32, () => _gm.Restart(), out _, ButtonStyle.Red, 0.6f);
-        restart.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(500, 96));
+        Button restart = CreateButton("Restart", window.transform, "Try again", 32, () => _gm.Restart(), out _, ButtonStyle.Red, 0.6f);
+        restart.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-200, 52), new Vector2(370, 96));
+        Button menu = CreateButton("MainMenu", window.transform, "Main menu", 32, () => _gm.QuitToMenu(), out _, ButtonStyle.Wood, 0.6f);
+        menu.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 52), new Vector2(370, 96));
     }
 
     private void HandleStateChanged(GameState state) {
-        _hud.gameObject.SetActive(state == GameState.Playing || state == GameState.Countdown);
-        _draftScreen.gameObject.SetActive(state == GameState.Draft);
-        _shopScreen.gameObject.SetActive(state == GameState.Shop);
-        _gameOverScreen.gameObject.SetActive(state == GameState.GameOver);
-        _countdownRoot.gameObject.SetActive(state == GameState.Countdown);
+        if (state != GameState.Playing) ClearToasts();
+        bool hud = state == GameState.Playing || state == GameState.Countdown;
+        if (hud && !_hud.gameObject.activeSelf) {
+            _hud.gameObject.SetActive(true);
+            CanvasGroup hg = Tweens.Group(_hud);
+            hg.DOKill();
+            hg.alpha = 0f;
+            hg.DOFade(1f, 0.5f).SetUpdate(true);
+        } else if (!hud) {
+            _hud.gameObject.SetActive(false);
+        }
+        bool countdown = state == GameState.Countdown;
+        if (countdown && !_countdownRoot.gameObject.activeSelf) {
+            _countdownRoot.gameObject.SetActive(true);
+            _lastCountdown = -1;
+            _countdownRoot.DOKill(true);
+            _countdownRoot.localScale = Vector3.one * 0.6f;
+            _countdownRoot.DOScale(1f, 0.45f).SetEase(Ease.OutBack).SetUpdate(true);
+        } else if (!countdown && _countdownRoot.gameObject.activeSelf) {
+            _countdownRoot.DOKill(true);
+            _countdownRoot.DOScale(0f, 0.25f).SetEase(Ease.InBack).SetUpdate(true)
+                .OnComplete(() => { _countdownRoot.gameObject.SetActive(false); _countdownRoot.localScale = Vector3.one; });
+        }
+        ToggleScreen(_draftScreen, _draftWindow, state == GameState.Draft);
+        ToggleScreen(_shopScreen, _shopWindow, state == GameState.Shop);
+        ToggleScreen(_gameOverScreen, _gameOverWindow, state == GameState.GameOver);
 
         switch (state) {
             case GameState.Draft:
                 PopulateDraft();
+                AnimateDraftCards();
                 break;
             case GameState.Shop:
                 RefreshShop();
@@ -456,12 +488,34 @@ public class GameHUD : MonoBehaviour {
             case GameState.GameOver:
                 _gameOverTitle.text = string.IsNullOrEmpty(_gm.GameOverReason) ? "GAME OVER" : _gm.GameOverReason;
                 _gameOverStats.text =
-                    "All coins, upgrades and blessings are lost.\n\n" +
+                    (_gm.NewBestThisRun ? "<color=#3f7a1e><b>NEW RECORD!</b></color>\n" : "All coins, upgrades and blessings are lost.\n\n") +
                     $"Waves survived: <b>{Mathf.Max(0, _gm.NextWave - 1)}</b>\n" +
                     $"Reached wave: <b>{_gm.Waves.CurrentWave}</b>\n" +
                     $"Coins earned: <b>{Wallet.Instance.TotalEarned}</b>\n" +
                     $"Best cure combo: <b>x{(CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0)}</b>";
                 break;
+        }
+    }
+
+    private void ToggleScreen(RectTransform screen, RectTransform window, bool on) {
+        if (on && !screen.gameObject.activeSelf) {
+            Tweens.ShowScreen(screen, window, 0.05f);
+        } else if (!on && screen.gameObject.activeSelf) {
+            Tweens.HideScreen(screen, window);
+        }
+    }
+
+    private void AnimateDraftCards() {
+        int i = 0;
+        foreach (RectTransform card in _draftCardsRoot) {
+            card.DOKill(true);
+            card.localScale = Vector3.one * 0.5f;
+            CanvasGroup g = Tweens.Group(card);
+            g.alpha = 0f;
+            float d = 0.2f + i * 0.09f;
+            card.DOScale(1f, 0.5f).SetDelay(d).SetEase(Ease.OutBack, 1.8f).SetUpdate(true);
+            g.DOFade(1f, 0.25f).SetDelay(d).SetUpdate(true);
+            i++;
         }
     }
 
@@ -509,16 +563,22 @@ public class GameHUD : MonoBehaviour {
     }
 
     private void Update() {
-        UpdateToasts();
         if (_gm == null || !_hud.gameObject.activeSelf) {
             return;
         }
 
         if (_gm.State == GameState.Countdown) {
             _countdownWave.text = $"WAVE {_gm.NextWave}";
-            _countdownNumber.text = Mathf.CeilToInt(_gm.CountdownRemaining).ToString();
-            float pulse = 1f + 0.1f * Mathf.Pow(Mathf.Repeat(_gm.CountdownRemaining, 1f), 3f);
-            _countdownBadge.localScale = Vector3.one * pulse;
+            int n = Mathf.Max(1, Mathf.CeilToInt(_gm.CountdownRemaining));
+            if (n != _lastCountdown) {
+                _lastCountdown = n;
+                _countdownNumber.text = n.ToString();
+                _countdownBadge.DOKill(true);
+                _countdownBadge.localScale = Vector3.one * 1.35f;
+                _countdownBadge.DOScale(1f, 0.4f).SetEase(Ease.OutBack, 2f).SetUpdate(true);
+                _countdownBadge.localRotation = Quaternion.Euler(0, 0, 12f);
+                _countdownBadge.DOLocalRotate(Vector3.zero, 0.35f).SetEase(Ease.OutBack).SetUpdate(true);
+            }
         }
 
         WaveManager waves = _gm.Waves;
@@ -528,7 +588,15 @@ public class GameHUD : MonoBehaviour {
         bool showTimer = playing && waves.WaveActive;
         _timerLabel.text = showTimer ? $"{Mathf.FloorToInt(t / 60f)}:{Mathf.FloorToInt(t % 60f):00}" : "--:--";
         _timerLabel.color = showTimer && t <= 10f ? Red : Ink;
-        _timerPill.localScale = Vector3.one * (t <= 10f && showTimer ? 1f + 0.06f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 1f);
+        bool urgent = t <= 10f && showTimer;
+        if (urgent && (_timerPulse == null || !_timerPulse.IsActive())) {
+            _timerPill.localScale = Vector3.one;
+            _timerPulse = _timerPill.DOScale(1.08f, 0.25f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(_timerPill.gameObject);
+        } else if (!urgent && _timerPulse != null && _timerPulse.IsActive()) {
+            _timerPulse.Kill();
+            _timerPulse = null;
+            _timerPill.DOScale(1f, 0.2f);
+        }
 
         float outbreak = playing ? waves.OutbreakLevel : 0f;
         SetBar(_outbreakFill, outbreak);
@@ -541,12 +609,17 @@ public class GameHUD : MonoBehaviour {
             ? $"<color=#d9f1ff>Healthy {waves.HealthyCount}</color>      <color=#d4ffa8>Infected {waves.InfectedCount}</color>      <color=#fff3cf>Cured {waves.CuredThisWave}</color>"
             : "Get ready...";
         _coinsLabel.text = $"{Wallet.Instance.Coins}";
-        _coinPunch = Mathf.MoveTowards(_coinPunch, 0f, Time.deltaTime * 5f);
-        _coinPanel.localScale = Vector3.one * (1f + 0.12f * _coinPunch);
 
         CoinCombo combo = CoinCombo.Instance;
         bool showCombo = combo != null && combo.Count >= 2 && playing;
-        _comboRoot.gameObject.SetActive(showCombo);
+        if (showCombo && !_comboRoot.gameObject.activeSelf) {
+            _comboRoot.gameObject.SetActive(true);
+            _comboRoot.DOKill(true);
+            _comboRoot.localScale = Vector3.one * 0.4f;
+            _comboRoot.DOScale(1f, 0.35f).SetEase(Ease.OutBack, 2f);
+        } else if (!showCombo) {
+            _comboRoot.gameObject.SetActive(false);
+        }
         if (showCombo) {
             _comboLabel.text = $"COMBO x{combo.Count}  <size=20>coins x{combo.Multiplier:0.##}</size>";
             SetBar(_comboFill, combo.TimeLeftFraction);
@@ -567,6 +640,12 @@ public class GameHUD : MonoBehaviour {
             if (!Skinned) h.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             _hearts.Add(h);
         }
+        if (_lastHealth >= 0 && p.Health != _lastHealth) {
+            int idx = Mathf.Clamp(p.Health < _lastHealth ? p.Health : p.Health - 1, 0, _hearts.Count - 1);
+            if (idx < _hearts.Count) Tweens.Punch(_hearts[idx].transform, p.Health < _lastHealth ? 0.6f : 0.4f, 0.45f);
+            if (p.Health < _lastHealth) { _heartRow.DOKill(true); _heartRow.DOShakeAnchorPos(0.35f, 10f, 24).SetUpdate(true); }
+        }
+        _lastHealth = p.Health;
         for (int i = 0; i < _hearts.Count; i++) {
             Image h = _hearts[i];
             h.gameObject.SetActive(i < max);
@@ -590,6 +669,10 @@ public class GameHUD : MonoBehaviour {
         PlayerAbilities abilities = Player.Exists ? Player.Instance.GetComponent<PlayerAbilities>() : null;
         foreach (HotbarSlot slot in _slots) {
             int count = Inventory.Instance.Count(slot.Type);
+            if (_lastCounts.TryGetValue(slot.Type, out int before) && before != count) {
+                Tweens.Punch(slot.Background.transform, count > before ? 0.2f : -0.12f, 0.3f);
+            }
+            _lastCounts[slot.Type] = count;
             slot.Count.text = slot.Type == ConsumableType.SplashPotion
                 ? $"{count}/{Inventory.Instance.Capacity(slot.Type)}"
                 : $"x{count}";
@@ -617,35 +700,53 @@ public class GameHUD : MonoBehaviour {
 
     private void ShowToast(string message, Color color) {
         if (_toastRoot == null) return;
+        if (!GameManager.IsPlaying) return;
         Image bg = Plaque("Toast", _toastRoot, 1.8f);
         float width = Mathf.Clamp(message.Length * 14f + 90f, 320f, 820f);
-        RectTransform root = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 20), new Vector2(width, 54));
+        RectTransform root = bg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 40), new Vector2(width, 54));
         Text t = Title("Text", root, message, 24, TextAnchor.MiddleCenter, Color.Lerp(color, Color.white, 0.55f));
         t.rectTransform.Stretch(6);
-        _toasts.Insert(0, (root, t, bg, Time.unscaledTime + 2.6f));
-        if (_toasts.Count > 3) {
-            Destroy(_toasts[_toasts.Count - 1].root.gameObject);
+        CanvasGroup g = Tweens.Group(root);
+        g.alpha = 0f;
+        root.localScale = Vector3.one * 0.8f;
+        _toasts.Insert(0, root);
+        while (_toasts.Count > 3) {
+            RectTransform old = _toasts[_toasts.Count - 1];
             _toasts.RemoveAt(_toasts.Count - 1);
+            DismissToast(old, 0f);
+        }
+        Restack();
+        g.DOFade(1f, 0.2f).SetUpdate(true).SetLink(root.gameObject);
+        root.DOScale(1f, 0.35f).SetEase(Ease.OutBack, 2f).SetUpdate(true).SetLink(root.gameObject);
+        DOVirtual.DelayedCall(2.6f, () => {
+            if (_toasts.Remove(root)) {
+                DismissToast(root, 0f);
+                Restack();
+            }
+        }).SetUpdate(true).SetLink(root.gameObject);
+    }
+
+    private void Restack() {
+        for (int i = 0; i < _toasts.Count; i++) {
+            RectTransform r = _toasts[i];
+            if (r == null) continue;
+            r.DOAnchorPos(new Vector2(0, -i * 60f), 0.3f).SetEase(Ease.OutCubic).SetUpdate(true).SetLink(r.gameObject);
         }
     }
 
-    private void UpdateToasts() {
-        for (int i = _toasts.Count - 1; i >= 0; i--) {
-            var (root, text, bg, until) = _toasts[i];
-            float left = until - Time.unscaledTime;
-            if (left <= 0f || root == null) {
-                if (root != null) Destroy(root.gameObject);
-                _toasts.RemoveAt(i);
-                continue;
-            }
-            float a = Mathf.Clamp01(left / 0.5f);
-            Color c = text.color;
-            c.a = a;
-            text.color = c;
-            Color b = bg.color;
-            b.a = a;
-            bg.color = b;
-            root.anchoredPosition = Vector2.Lerp(root.anchoredPosition, new Vector2(0, -i * 60f), 12f * Time.unscaledDeltaTime);
+    private static void DismissToast(RectTransform root, float delay) {
+        if (root == null) return;
+        CanvasGroup g = Tweens.Group(root);
+        Sequence s = DOTween.Sequence().SetUpdate(true).SetDelay(delay).SetLink(root.gameObject);
+        s.Append(g.DOFade(0f, 0.3f));
+        s.Join(root.DOScale(0.85f, 0.3f).SetEase(Ease.InQuad));
+        s.OnComplete(() => { if (root != null) Destroy(root.gameObject); });
+    }
+
+    private void ClearToasts() {
+        foreach (RectTransform root in _toasts) {
+            if (root != null) Destroy(root.gameObject);
         }
+        _toasts.Clear();
     }
 }

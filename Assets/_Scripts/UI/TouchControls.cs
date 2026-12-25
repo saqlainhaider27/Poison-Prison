@@ -11,20 +11,31 @@ public class TouchControls : MonoBehaviour {
     private const float KNOB_SIZE = 104f;
     private const float REST_INSET = 210f;
 
+    public const string PREF_KEY = "PoisonPrison.TouchControls";
+
     public static bool Enabled { get; private set; }
     public static event Action<bool> EnabledChanged;
+    public static bool HasSavedChoice => PlayerPrefs.HasKey(PREF_KEY);
 
     private RectTransform _root;
     private TouchStick _move;
     private readonly List<GameObject> _keyBadges = new List<GameObject>();
-    private static bool _decided;
 
-    public static void SetEnabled(bool on) {
-        _decided = true;
+    public static bool SavedOrDetected() {
+        if (HasSavedChoice) return PlayerPrefs.GetInt(PREF_KEY) == 1;
+        return Application.isMobilePlatform || Touchscreen.current != null;
+    }
+
+    public static void SetEnabled(bool on, bool save = true) {
+        if (save) {
+            PlayerPrefs.SetInt(PREF_KEY, on ? 1 : 0);
+            PlayerPrefs.Save();
+        }
         if (Enabled == on) return;
         Enabled = on;
         EnabledChanged?.Invoke(on);
     }
+
 
     public void Build(RectTransform hudRoot, RectTransform hotbar) {
         _root = NewRect("TouchControls", hudRoot).Stretch();
@@ -46,9 +57,7 @@ public class TouchControls : MonoBehaviour {
             }
         }
 
-        if (!_decided) {
-            Enabled = Application.isMobilePlatform || Touchscreen.current != null;
-        }
+        Enabled = SavedOrDetected();
         EnabledChanged += Apply;
         Apply(Enabled);
     }
@@ -74,16 +83,9 @@ public class TouchControls : MonoBehaviour {
 
     private void Update() {
         Touchscreen touch = Touchscreen.current;
-        if (!Enabled && touch != null && touch.primaryTouch.press.wasPressedThisFrame) {
-            SetEnabled(true);
+        if (!Enabled && !HasSavedChoice && touch != null && touch.primaryTouch.press.wasPressedThisFrame) {
+            SetEnabled(true, false);
         }
-#if UNITY_EDITOR
-        Keyboard kb = Keyboard.current;
-        if (kb != null && kb.f8Key.wasPressedThisFrame) {
-            SetEnabled(!Enabled);
-            GameEvents.Toast(Enabled ? "Touch controls on (F8)" : "Touch controls off (F8)");
-        }
-#endif
     }
 
     private TouchStick CreateStick(string name, string path, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 rest, Color knobTint, string label) {

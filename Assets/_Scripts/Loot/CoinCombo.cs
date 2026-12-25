@@ -28,7 +28,7 @@ public class CoinCombo : MonoBehaviour {
     }
 
     private void Update() {
-        if (Count > 0 && (Time.time > _expires || !GameManager.IsPlaying)) {
+        if (Count > 0 && (Time.time > _expires || !GameManager.InWave)) {
             Count = 0;
         }
     }

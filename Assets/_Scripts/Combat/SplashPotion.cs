@@ -1,3 +1,4 @@
+using DG.Tweening;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ public class SplashPotion : MonoBehaviour {
             go.name = "SplashPotion";
             Destroy(go.GetComponent<Collider>());
             go.transform.localScale = Vector3.one * 0.35f;
-            VisualUtil.SetColor(go, new Color(0.3f, 1f, 0.5f), 1.5f);
+            VisualUtil.SetColor(go, new Color(1f, 0.55f, 0.15f), 1.5f);
         }
 
         SplashPotion potion = go.AddComponent<SplashPotion>();
@@ -58,7 +59,7 @@ public class SplashPotion : MonoBehaviour {
 
     public static int Splash(Vector3 center, float radius, bool allowChain) {
         if (allowChain) SFX.Play(SFX.Splash, 0.8f);
-        SplashEffect.Spawn(center, radius, new Color(0.3f, 1f, 0.5f, 0.45f));
+        SplashEffect.Spawn(center, radius, new Color(1f, 0.5f, 0.12f, 0.45f));
         GameFX lib = GameFX.Library;
         GameFX.Play(l => l.PotionSplash, center, lib != null ? Mathf.Max(0.5f, radius * lib.SplashScalePerMetre) : 1f);
 
@@ -97,33 +98,50 @@ public class SplashPotion : MonoBehaviour {
 
 public class SplashEffect : MonoBehaviour {
     private float _radius;
-    private float _t;
     private Renderer _renderer;
     private Color _color;
-    private const float DURATION = 0.5f;
+    private bool _shader;
 
     public static void Spawn(Vector3 position, float radius, Color color) {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         go.name = "SplashFX";
         Destroy(go.GetComponent<Collider>());
-        go.transform.position = position + Vector3.up * 0.05f;
-        go.transform.localScale = new Vector3(0.1f, 0.02f, 0.1f);
-        VisualUtil.SetColor(go, color, 1f, transparent: true);
+        go.transform.position = position + Vector3.up * 0.06f;
         SplashEffect fx = go.AddComponent<SplashEffect>();
         fx._radius = radius;
         fx._renderer = go.GetComponent<Renderer>();
         fx._color = color;
+        Color tint = new Color(color.r, color.g, color.b, Mathf.Clamp01(color.a * 1.6f));
+        fx._shader = FXMaterials.Splash(fx._renderer, tint);
+        float duration;
+        if (fx._shader) {
+            duration = 0.85f;
+            go.transform.localScale = new Vector3(radius * 2.15f, 0.01f, radius * 2.15f);
+            go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        } else {
+            duration = 0.5f;
+            go.transform.localScale = new Vector3(0.1f, 0.02f, 0.1f);
+            VisualUtil.SetColor(go, color, 1f, transparent: true);
+        }
+        Tweens.Init();
+        DOTween.To(() => 0f, fx.SetProgress, 1f, duration).SetEase(Ease.Linear).SetUpdate(false).SetLink(go)
+            .OnComplete(() => { if (go != null) Destroy(go); });
     }
 
-    private void Update() {
-        _t += Time.deltaTime / DURATION;
-        float size = Mathf.Lerp(0.1f, _radius * 2f, Mathf.Sqrt(Mathf.Clamp01(_t)));
+    private void SetProgress(float t) {
+        if (_renderer == null) return;
+        if (_shader) {
+            _renderer.sharedMaterial.SetFloat(FXMaterials.ProgressId, t);
+            return;
+        }
+        float size = Mathf.Lerp(0.1f, _radius * 2f, Mathf.Sqrt(t));
         transform.localScale = new Vector3(size, 0.02f, size);
         Color c = _color;
-        c.a = _color.a * (1f - _t);
+        c.a = _color.a * (1f - t);
         VisualUtil.SetColor(_renderer, c);
-        if (_t >= 1f) {
-            Destroy(gameObject);
-        }
+    }
+
+    private void OnDestroy() {
+        if (_shader && _renderer != null) Destroy(_renderer.sharedMaterial);
     }
 }
