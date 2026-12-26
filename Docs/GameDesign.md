@@ -44,7 +44,7 @@ The enemy types and their resistance are listed under Infected types.
 ## How weapons work
 
 - **Automatic:** each weapon has its own timer and fires when a target is in range. No clicking or aiming.
-- **Targeting:** nearest infected by default. Splash weapons aim for the thickest group. Patient zero is chosen last.
+- **Targeting:** nearest infected by default. Splash weapons aim for the thickest group. Patient zero is never targeted or hit; shots pass by.
 - **Range** is how far a weapon can reach. **Contact** is the radius it cures when it lands, shown on the ground like the current splash circle.
 - **No ammo.** Potions no longer run out; cooldown is the only limit.
 - **Five slots.** You can carry the same weapon twice.
@@ -428,7 +428,7 @@ From wave 8, 5% of newly infected villagers become elites, rising by 1% each wav
 
 ### Patient zero strains
 
-Patient zeros still cannot be cured, only slowed. From wave 6, each one is picked at random from the strains unlocked so far, with no repeats until all have been used.
+Patient zeros still cannot be cured, and weapons ignore them. From wave 6, each one is picked at random from the strains unlocked so far, with no repeats until all have been used.
 
 | Strain | From wave | What it does |
 |---|---|---|

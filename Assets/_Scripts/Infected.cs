@@ -31,8 +31,6 @@ public class Infected : Villager {
     private const float TURNING_TIME = 2.2f;
     private const float FLANK_WIDTH = 2.4f;
     private const float BASE_RESISTANCE = 10f;
-    private const float ZERO_SLOW = 0.7f;
-    private const float ZERO_SLOW_TIME = 1f;
     private const float PUSH_TIME = 0.2f;
     private const float LASTING_CURE_TIME = 2f;
 
@@ -358,7 +356,6 @@ public class Infected : Villager {
 
     private float _slowUntil;
     private float _slowFactor = 1f;
-    private float _nextImmuneText;
     private Vector3 _push;
     private float _pushUntil;
 
@@ -674,15 +671,7 @@ public class Infected : Villager {
 
     // Lowers resistance. Returns true when it reaches zero and the villager is healthy again.
     public bool TakeCure(float amount, bool fromChain = false) {
-        if (IsCured) {
-            return false;
-        }
-        if (IsPatientZero) {
-            Slow(ZERO_SLOW, ZERO_SLOW_TIME);
-            if (Time.time >= _nextImmuneText) {
-                _nextImmuneText = Time.time + 3f;
-                FloatingText.Spawn("Immune!", transform.position + Vector3.up * 2.4f, PatientZeroColor, 1f, 24);
-            }
+        if (IsCured || IsPatientZero) {
             return false;
         }
         if (_ambush == Ambush.Hidden) StartLunge(Player.Exists ? Player.Instance.transform.position : transform.position);

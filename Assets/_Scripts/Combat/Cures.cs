@@ -16,7 +16,7 @@ public static class Cures {
     private static readonly Color MiracleColor = new Color(1f, 0.92f, 0.4f);
 
     public static bool Hit(Infected target, float cure, bool fromChain = false) {
-        if (target == null || target.IsCured) return false;
+        if (target == null || target.IsCured || target.IsPatientZero) return false;
         PlayerStats stats = PlayerStats.Instance;
         RunProgress run = RunProgress.Instance;
         float amount = cure * stats.Get(StatType.CurePower) * CharacterPassives.CureMultiplier(target);
@@ -24,7 +24,7 @@ public static class Cures {
         if (run.Has(Relic.HeartOfTheVillage)) amount *= 1f + VILLAGE_BONUS * (Uninfected.AllHealthy.Count / 2);
         Vector3 position = target.transform.position;
         bool miracle = false;
-        if (!fromChain && !target.IsPatientZero && (UnityEngine.Random.value < stats.Get(StatType.MiracleChance) || CharacterPassives.TakeGuaranteedMiracle())) {
+        if (!fromChain && (UnityEngine.Random.value < stats.Get(StatType.MiracleChance) || CharacterPassives.TakeGuaranteedMiracle())) {
             miracle = true;
             amount *= MIRACLE_MULTIPLIER;
             FloatingText.Spawn("Miracle!", position + Vector3.up * 2.4f, MiracleColor, 0.8f, 22);
@@ -38,7 +38,7 @@ public static class Cures {
 
         if (!fromChain && run.Has(Relic.TheFirstCure)) {
             Infected next = Nearest(position, FIRST_CURE_RANGE);
-            if (next != null && !next.IsPatientZero) {
+            if (next != null) {
                 SparkArc.Spawn(position + Vector3.up, next.transform.position + Vector3.up, MiracleColor);
                 next.TakeCure(next.MaxResistance * FIRST_CURE_SHARE, true);
             }
@@ -62,22 +62,22 @@ public static class Cures {
         return cured;
     }
 
+    // Patient zeros cannot be cured, so nothing ever aims at or hits them.
     public static List<Infected> Within(Vector3 center, float radius) {
         var found = new List<Infected>();
         float reach = radius + BODY_RADIUS;
         foreach (Infected inf in Infected.AllInfected) {
-            if (!inf.IsCured && FlatSqrDistance(inf.transform.position, center) <= reach * reach) found.Add(inf);
+            if (!inf.IsCured && !inf.IsPatientZero && FlatSqrDistance(inf.transform.position, center) <= reach * reach) found.Add(inf);
         }
         return found;
     }
 
-    // Patient zeros cannot be cured, so they are only picked when nobody else is in range.
     public static Infected Nearest(Vector3 from, float range, bool needsClearLine = false, ICollection<Infected> skip = null) {
         Infected best = null;
         float bestDistance = float.MaxValue;
         foreach (Infected inf in Within(from, range)) {
             if (skip != null && skip.Contains(inf)) continue;
-            float d = FlatSqrDistance(inf.transform.position, from) + (inf.IsPatientZero ? 100000f : 0f);
+            float d = FlatSqrDistance(inf.transform.position, from);
             if (d >= bestDistance) continue;
             if (needsClearLine && !Villager.ClearLine(from, inf.transform.position)) continue;
             bestDistance = d;
@@ -90,7 +90,7 @@ public static class Cures {
         Infected best = null;
         float bestScore = float.MinValue;
         foreach (Infected inf in Within(from, range)) {
-            float score = inf.IsPatientZero ? -100f : 0f;
+            float score = 0f;
             foreach (Infected other in Infected.AllInfected) {
                 if (!other.IsPatientZero && !other.IsCured && FlatSqrDistance(other.transform.position, inf.transform.position) <= radius * radius * 0.8f) score += 3f;
             }
