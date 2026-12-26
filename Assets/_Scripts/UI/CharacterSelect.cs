@@ -144,8 +144,9 @@ public class CharacterSelect {
         string name = stat.Name;
         Image area = CreatePanel(name, parent, Color.clear);
         TopLeft(area.rectTransform, 30, y + 3f, 438, 40);
-        HoverTip.Add(area).Stat = stat;
-        TopLeft(CreateIcon(name + "Icon", parent, stat.Icon).rectTransform, 30, y + 1f, 36, 36);
+        HoverTip tip = HoverTip.Add(area);
+        tip.Stat = stat;
+        tip.Anchor = TopLeft(CreateIcon(name + "Icon", parent, stat.Icon).rectTransform, 30, y + 1f, 36, 36);
         var row = new StatRow();
         row.FillImage = CreateBar(name + "Bar", parent, new Color(0, 0, 0, 0.4f), Neutral, out row.Fill, true);
         TopLeft((RectTransform)row.FillImage.transform.parent.parent, 82, y - 9f, 296, 16);

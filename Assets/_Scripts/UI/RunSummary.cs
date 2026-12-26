@@ -40,9 +40,10 @@ public class StatGrid {
     private static Text Cell(Transform parent, StatDef stat, float x, float y, float width, float height) {
         Image area = CreatePanel(stat.Name, parent, Color.clear);
         TopLeft(area.rectTransform, x, y, width, height);
-        HoverTip.Add(area).Stat = stat;
+        HoverTip tip = HoverTip.Add(area);
+        tip.Stat = stat;
         float iconSize = Mathf.Min(height * 0.8f, 52f);
-        TopLeft(CreateIcon("Icon", area.transform, stat.Icon).rectTransform, 0f, (iconSize - height) * 0.5f, iconSize, iconSize);
+        tip.Anchor = TopLeft(CreateIcon("Icon", area.transform, stat.Icon).rectTransform, 0f, (iconSize - height) * 0.5f, iconSize, iconSize);
         Text value = InkLabel("Value", area.transform, "", Mathf.RoundToInt(iconSize * 0.54f), TextAnchor.MiddleLeft, FontStyle.Bold);
         TopLeft(value.rectTransform, iconSize + 12f, 0f, width - iconSize - 12f, height);
         return value;

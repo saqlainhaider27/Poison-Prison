@@ -214,12 +214,12 @@ public class RewardScreens {
         card.Icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(28, 0), new Vector2(icon, icon));
         const float textWidth = width - textLeft - 24f;
         card.Name = Title("Name", card.Button.transform, "", 27, TextAnchor.MiddleCenter, Ink, false);
-        TopLeft(card.Tag.rectTransform, textLeft + (textWidth - 150f) * 0.5f, -14, 150, 26);
-        TopLeft(card.Name.rectTransform, textLeft, -42, textWidth, 36);
-        TopLeft(card.Body.rectTransform, textLeft, -80, textWidth, 56);
+        TopLeft(card.Tag.rectTransform, textLeft + (textWidth - 150f) * 0.5f, -22, 150, 24);
+        TopLeft(card.Name.rectTransform, textLeft, -47, textWidth, 34);
+        TopLeft(card.Body.rectTransform, textLeft, -81, textWidth, 48);
         FitText(card.Name, 16, 27);
         FitText(card.Body, 12, 20);
-        BuildAction(card, new Vector2(textLeft * 0.5f - 12f, 12), new Vector2(200, 42), false);
+        BuildAction(card, new Vector2(textLeft * 0.5f - 12f, 24), new Vector2(200, 40), false);
         return card;
     }
 
@@ -228,11 +228,11 @@ public class RewardScreens {
         const float gap = 56f;
         const float left = (WIDTH - WEAPON_CARD * 3f - gap * 2f) * 0.5f;
         Card card = BuildCard(parent, column, left + column * (WEAPON_CARD + gap), y, WEAPON_CARD, WEAPON_CARD, onClick);
-        card.Tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -13), new Vector2(140, 24));
-        card.Icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(144, 144));
-        TopStretch(card.Body.rectTransform, -198, 28, 18);
+        card.Tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -23), new Vector2(140, 24));
+        card.Icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -55), new Vector2(130, 130));
+        TopStretch(card.Body.rectTransform, -188, 26, 18);
         FitText(card.Body, 12, 18);
-        BuildAction(card, new Vector2(0, 13), new Vector2(190, 44), true);
+        BuildAction(card, new Vector2(0, 27), new Vector2(190, 44), true);
         HoverTip.Add(card.Button.image).Weapon = weapon;
         return card;
     }
@@ -405,7 +405,7 @@ public class RewardScreens {
         }
 
         _loot.Next.interactable = _gm.CanLeaveDraft;
-        _loot.NextLabel.text = _gm.CanLeaveDraft ? "To the relic shop" : "Choose a blessing first";
+        _loot.NextLabel.text = _gm.CanLeaveDraft ? "To the relic shop" : "Pick a blessing";
     }
 
     private static void SetTag(Card card, Rarity rarity) {

@@ -11,6 +11,8 @@ using static GameHUD;
 public class HoverTip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler {
     public Func<WeaponItem> Weapon;
     public StatDef Stat;
+    // What the tooltip sits above; this object when empty.
+    public RectTransform Anchor;
 
     private PointerEventData _touch;
 
@@ -49,6 +51,7 @@ public class Tooltip : MonoBehaviour {
     private const float PAD = 24f;
     private const float ROW = 34f;
     private const float SPACE = 10f;
+    private const float STAT_SPACE = 2f;
     private const float EDGE = 12f;
 
     private static readonly StatType[] RowIcons = { StatType.CurePower, StatType.AttackSpeed, StatType.Range, StatType.ContactArea };
@@ -174,10 +177,11 @@ public class Tooltip : MonoBehaviour {
     // Above the hovered element, or below it when there is no room, and always fully on screen.
     private void Position() {
         var corners = new Vector3[4];
-        ((RectTransform)_target.transform).GetWorldCorners(corners);
+        RectTransform anchor = _target.Anchor != null ? _target.Anchor : (RectTransform)_target.transform;
+        anchor.GetWorldCorners(corners);
         float scale = _canvas.scaleFactor;
         Vector2 half = _panel.sizeDelta * scale * 0.5f;
-        float space = SPACE * scale;
+        float space = (_shownWeapon != null ? SPACE : STAT_SPACE) * scale;
         float edge = EDGE * scale;
         float x = (corners[0].x + corners[2].x) * 0.5f;
         float y = corners[1].y + space + half.y;
