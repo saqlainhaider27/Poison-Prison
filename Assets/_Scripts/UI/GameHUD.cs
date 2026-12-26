@@ -30,9 +30,8 @@ public class GameHUD : MonoBehaviour {
     private RectTransform _coinPanel;
     private RewardScreens _rewards;
     private RectTransform _victoryScreen;
-    private RectTransform _victoryWindow;
-    private Text _victoryStats;
-    private RectTransform _gameOverWindow;
+    private RunSummary _victorySummary;
+    private RunSummary _gameOverSummary;
     private int _lastCountdown = -1;
     private int _lastHealth = -1;
     private Tween _timerPulse;
@@ -52,18 +51,14 @@ public class GameHUD : MonoBehaviour {
     private readonly List<RectTransform> _toasts = new List<RectTransform>();
 
     private RectTransform _gameOverScreen;
-    private Text _gameOverStats;
-    private Text _gameOverTitle;
 
     private static readonly Color Green = new Color(0.45f, 0.8f, 0.25f);
     private static readonly Color Red = new Color(0.88f, 0.27f, 0.2f);
     private static readonly Color Orange = new Color(1f, 0.6f, 0.15f);
 
     private class HotbarSlot {
-        public Text Name;
+        public WeaponTile Tile;
         public RectTransform Cooldown;
-        public Image Background;
-        public Image Stripe;
         public WeaponItem Shown;
         public float LastCooldown;
     }
@@ -184,36 +179,25 @@ public class GameHUD : MonoBehaviour {
         _coinsLabel.rectTransform.offsetMin = new Vector2(66, 6);
         _coinsLabel.rectTransform.offsetMax = new Vector2(-26, -6);
 
-        const float slotW = 150f;
-        const float slotH = 88f;
-        const float gap = 18f;
+        const float slot = 116f;
+        const float gap = 14f;
         const int slotCount = Loadout.MAX_WEAPONS;
-        RectTransform bar = NewRect("Hotbar", _hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, MARGIN), new Vector2(slotCount * slotW + (slotCount - 1) * gap, slotH));
+        RectTransform bar = NewRect("Hotbar", _hud).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, MARGIN), new Vector2(slotCount * slot + (slotCount - 1) * gap, slot));
         for (int i = 0; i < slotCount; i++) {
-            Image bg = SkinPanel("WeaponSlot", bar, k => k.Parchment, new Color(0, 0, 0, 0.55f), 1.5f);
-            bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(i * (slotW + gap), 0), new Vector2(slotW, slotH));
-            Image cd = CreatePanel("Cooldown", bg.transform, new Color(0.25f, 0.13f, 0.05f, 0.45f));
+            var tile = new WeaponTile(bar, slot);
+            tile.Rect.Place(Vector2.zero, Vector2.zero, new Vector2(i * (slot + gap), 0), new Vector2(slot, slot));
+            Image cd = CreatePanel("Cooldown", tile.Rect, new Color(0.25f, 0.13f, 0.05f, 0.45f));
             cd.raycastTarget = false;
+            cd.transform.SetAsFirstSibling();
             cd.rectTransform.anchorMin = Vector2.zero;
             cd.rectTransform.anchorMax = new Vector2(1, 0);
             cd.rectTransform.offsetMin = new Vector2(8, 8);
             cd.rectTransform.offsetMax = new Vector2(-8, -8);
-            Image stripe = CreatePanel("Stripe", bg.transform, Color.clear);
-            stripe.raycastTarget = false;
-            stripe.rectTransform.anchorMin = new Vector2(0, 0);
-            stripe.rectTransform.anchorMax = new Vector2(1, 0);
-            stripe.rectTransform.pivot = new Vector2(0.5f, 0);
-            stripe.rectTransform.offsetMin = new Vector2(18, 14);
-            stripe.rectTransform.offsetMax = new Vector2(-18, 22);
-            Text name = InkLabel("Name", bg.transform, "", 18, TextAnchor.MiddleCenter, FontStyle.Bold);
-            name.rectTransform.Stretch();
-            name.rectTransform.offsetMin = new Vector2(10, 24);
-            name.rectTransform.offsetMax = new Vector2(-10, -10);
-            _slots.Add(new HotbarSlot { Name = name, Cooldown = cd.rectTransform, Background = bg, Stripe = stripe });
+            _slots.Add(new HotbarSlot { Tile = tile, Cooldown = cd.rectTransform });
         }
 
         Image effects = Plaque("EffectsPanel", _hud, 1.8f);
-        _effectsPanel = effects.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, MARGIN + slotH + 16), new Vector2(600, 52));
+        _effectsPanel = effects.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, MARGIN + slot + 16), new Vector2(600, 52));
         _effectsLabel = Light("Effects", effects.transform, "", 22, TextAnchor.MiddleCenter);
         _effectsLabel.color = new Color(0.95f, 0.85f, 1f);
         _effectsLabel.rectTransform.Stretch(6);
@@ -243,29 +227,13 @@ public class GameHUD : MonoBehaviour {
 
     private void BuildGameOverScreen() {
         _gameOverScreen = BuildScreen(_canvas.transform, "GameOver", new Color(0.16f, 0.03f, 0.02f, 0.82f), k => k.PatternDiagonalRed, new Color(1f, 1f, 1f, 0.05f));
-        _gameOverWindow = BuildEndWindow(_gameOverScreen, "YOU HAVE BEEN INFECTED", true, "Try again", out _gameOverTitle, out _gameOverStats);
+        _gameOverSummary = new RunSummary(_gm, _gameOverScreen, true, "Try again");
     }
 
     private void BuildVictoryScreen() {
         _victoryScreen = BuildScreen(_canvas.transform, "Victory", new Color(0.05f, 0.12f, 0.03f, 0.72f), k => k.PatternDiagonal, new Color(1f, 1f, 1f, 0.05f));
-        _victoryWindow = BuildEndWindow(_victoryScreen, "THE VILLAGE IS SAVED!", false, "Play again", out _, out _victoryStats);
+        _victorySummary = new RunSummary(_gm, _victoryScreen, false, "Play again");
         _victoryScreen.gameObject.SetActive(false);
-    }
-
-    private RectTransform BuildEndWindow(RectTransform screen, string title, bool red, string again, out Text titleLabel, out Text stats) {
-        Image window = Plaque("Window", screen, 0.85f);
-        RectTransform frame = window.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(920, 600));
-        titleLabel = HeaderPlate(frame, title, 760, red);
-        Image inner = SkinPanel("Stats", frame, k => k.Parchment, Color.clear, 1.1f);
-        TopStretch(inner.rectTransform, -78, 300, 56);
-        stats = InkLabel("StatsLabel", inner.transform, "", 28, TextAnchor.MiddleCenter);
-        stats.supportRichText = true;
-        stats.rectTransform.Stretch(24);
-        Button restart = CreateButton("Restart", frame, again, 32, () => _gm.Restart(), out _, ButtonStyle.Red, 0.6f);
-        restart.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-200, 52), new Vector2(370, 96));
-        Button menu = CreateButton("MainMenu", frame, "Main menu", 32, () => _gm.QuitToMenu(), out _, ButtonStyle.Wood, 0.6f);
-        menu.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(200, 52), new Vector2(370, 96));
-        return frame;
     }
 
     private void HandleStateChanged(GameState state) {
@@ -293,30 +261,10 @@ public class GameHUD : MonoBehaviour {
                 .OnComplete(() => { _countdownRoot.gameObject.SetActive(false); _countdownRoot.localScale = Vector3.one; });
         }
         _rewards.Show(state);
-        ToggleScreen(_gameOverScreen, _gameOverWindow, state == GameState.GameOver);
-        ToggleScreen(_victoryScreen, _victoryWindow, state == GameState.Victory);
-
-        switch (state) {
-            case GameState.GameOver:
-                _gameOverTitle.text = string.IsNullOrEmpty(_gm.GameOverReason) ? "GAME OVER" : _gm.GameOverReason;
-                _gameOverStats.text =
-                    (_gm.NewBestThisRun ? "<color=#3f7a1e><b>NEW RECORD!</b></color>\n" : "All coins, weapons, relics and blessings are lost.\n\n") +
-                    $"Waves survived: <b>{Mathf.Max(0, _gm.NextWave - 1)}</b>\n" +
-                    $"Reached wave: <b>{_gm.Waves.CurrentWave}</b>\n" +
-                    $"Coins earned: <b>{Wallet.Instance.TotalEarned}</b>\n" +
-                    $"Best cure combo: <b>x{(CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0)}</b>";
-                break;
-            case GameState.Victory:
-                _victoryStats.text =
-                    (_gm.UnlockedCharacter != null
-                        ? $"<color=#3f7a1e><b>New character: {_gm.UnlockedCharacter.Name}!</b></color>\n\n"
-                        : $"{Characters.Current.Name} survived all {WaveManager.LAST_WAVE} waves.\n\n") +
-                    $"Villagers cured: <b>{_gm.RunCured}</b>\n" +
-                    $"Coins earned: <b>{Wallet.Instance.TotalEarned}</b>\n" +
-                    $"Best cure combo: <b>x{(CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0)}</b>\n" +
-                    $"Runs won: <b>{SaveSystem.GetRecords().RunsWon}</b>";
-                break;
-        }
+        if (state == GameState.GameOver) _gameOverSummary.Refresh();
+        if (state == GameState.Victory) _victorySummary.Refresh();
+        ToggleScreen(_gameOverScreen, _gameOverSummary.Window, state == GameState.GameOver);
+        ToggleScreen(_victoryScreen, _victorySummary.Window, state == GameState.Victory);
     }
 
     public static void ToggleScreen(RectTransform screen, RectTransform window, bool on) {
@@ -440,15 +388,13 @@ public class GameHUD : MonoBehaviour {
             Weapon weapon = i < _playerWeapons.Weapons.Count ? _playerWeapons.Weapons[i] : null;
             WeaponItem item = weapon?.Item;
             WeaponDef def = item?.Def;
-            if (slot.Shown != item || slot.Name.text.Length == 0) {
+            if (slot.Shown != item) {
                 slot.Shown = item;
-                slot.Name.text = def != null ? def.Name : "Empty";
-                slot.Stripe.color = item != null ? Rarities.ColorOf(item.Rarity) : Color.clear;
-                slot.Background.color = def != null ? Color.white : new Color(0.78f, 0.72f, 0.66f, 0.55f);
+                slot.Tile.Set(item);
             }
             float cooldown = weapon != null ? weapon.CooldownFraction : 0f;
             // Only slow weapons bounce; the fast ones would shake the whole bar.
-            if (def != null && def.Cooldown >= 1f && cooldown > slot.LastCooldown + 0.5f) Tweens.Punch(slot.Background.transform, 0.1f, 0.25f);
+            if (def != null && def.Cooldown >= 1f && cooldown > slot.LastCooldown + 0.5f) Tweens.Punch(slot.Tile.Rect, 0.1f, 0.25f);
             slot.LastCooldown = cooldown;
             slot.Cooldown.anchorMax = new Vector2(1f, cooldown);
         }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 974aed6109c58ec45aa5a24d0ac3881d, type: 3}
+  m_Name: Silver Tongue
+  m_EditorClassIdentifier: Assembly-CSharp::RelicDef
+  Id: tongue
+  Name: Silver Tongue
+  Description: Rerolls cost half
+  Icon: {fileID: 21300000, guid: f28043f72892e2c4f9102e15da931af9, type: 3}
+  Rarity: 2
+  Changes: []
+  Instant: 0
+  InstantAmount: 0
+  Max: 1

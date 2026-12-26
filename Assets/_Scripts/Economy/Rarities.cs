@@ -7,11 +7,10 @@ public static class Rarities {
     public const Rarity HIGHEST = Rarity.Mythic;
     private const float CURE_PER_STEP = 1.35f;
     private const float COOLDOWN_PER_STEP = 0.95f;
-    private const float PRICE_GROWTH = 0.05f;
+    private const float PRICE_GROWTH = 0.07f;
     private const float USUAL_ODDS = 5f;
-    private const float LUCK_PER_POINT = 1.01f;
 
-    private static readonly int[] Prices = { 20, 40, 75, 130, 220 };
+    private static readonly int[] Prices = { 25, 50, 95, 170, 300 };
 
     private static float[] Odds(int wave) {
         if (wave < 5) return new[] { 75f, 23f, 2f, 0f, 0f };
@@ -25,7 +24,7 @@ public static class Rarities {
 
     public static Rarity Roll(int wave) {
         float[] odds = Odds(wave);
-        float luck = Mathf.Pow(LUCK_PER_POINT, PlayerStats.Instance.Get(StatType.Luck));
+        float luck = PlayerStats.Instance.LuckFactor;
         float total = 0f;
         for (int i = 0; i < odds.Length; i++) {
             if (i >= (int)Rarity.Epic) odds[i] *= luck;

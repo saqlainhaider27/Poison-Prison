@@ -271,7 +271,7 @@ public class Pickup : MonoBehaviour {
         SplashEffect.Spawn(pos, 2.5f, new Color(1f, 0.8f, 0.2f, 0.5f));
         GameFX.Play(l => l.CrateOpen, pos);
         SFX.Play(SFX.Combo, 0.7f);
-        BurstCoins(pos, Random.Range(8, 15) + GameManager.Instance.Waves.CurrentWave * 2);
+        BurstCoins(pos, Random.Range(4, 8) + GameManager.Instance.Waves.CurrentWave / 2);
         Pop(PickupKind.RandomBuff, pos);
         FloatingText.Spawn("Supply crate!", pos + Vector3.up * 1.5f, new Color(1f, 0.85f, 0.3f), 1.2f, 24);
     }

@@ -18,9 +18,15 @@ public class CharacterSelect {
     private const float TILE = 132f;
     private const float TILE_GAP = 12f;
     private const float SLIDE = 720f;
-    private const int BASE_HEARTS = 3;
-    private const float BASE_SPEED = 7f;
+    private const int MAX_START_WEAPONS = 2;
+    private const float START_TILE = 116f;
 
+    private static readonly StatType[] StatRows = {
+        StatType.MaxHealth, StatType.MoveSpeed, StatType.CurePower, StatType.AttackSpeed,
+        StatType.Range, StatType.ContactArea, StatType.InfectionTaken, StatType.Luck,
+    };
+
+    private static readonly string Muted = Skinned ? "#8a6542" : "#cccccc";
     private static readonly Color Good = new Color(0.35f, 0.7f, 0.2f);
     private static readonly Color Bad = new Color(0.85f, 0.3f, 0.2f);
     private static readonly Color Neutral = new Color(0.85f, 0.65f, 0.3f);
@@ -41,7 +47,7 @@ public class CharacterSelect {
     private readonly Text _name;
     private readonly Text _status;
     private readonly Text _passive;
-    private readonly Text _weapons;
+    private readonly WeaponTile[] _weapons = new WeaponTile[MAX_START_WEAPONS];
     private readonly Button _start;
     private readonly Text _startLabel;
     private CharacterDef _shown;
@@ -64,15 +70,18 @@ public class CharacterSelect {
         _status = InkLabel("Status", page.transform, "", 22, TextAnchor.MiddleCenter);
         TopStretch(_status.rectTransform, -22, 32, 24);
 
-        string[] labels = { "Hearts", "Move speed", "Cure power", "Attack speed", "Range", "Contact area", "Resistance", "Luck" };
-        for (int i = 0; i < labels.Length; i++) _stats.Add(BuildStat(page.transform, labels[i], -66f - i * 42f));
+        for (int i = 0; i < StatRows.Length; i++) _stats.Add(BuildStat(page.transform, StatInfo.Get(StatRows[i]), -66f - i * 42f));
 
         _passive = InkLabel("Passive", page.transform, "", 22, TextAnchor.UpperLeft);
         _passive.supportRichText = true;
         TopStretch(_passive.rectTransform, -418, 130, 32);
-        _weapons = InkLabel("Weapons", page.transform, "", 22, TextAnchor.UpperLeft);
-        _weapons.supportRichText = true;
-        TopStretch(_weapons.rectTransform, -560, 150, 32);
+        Text startsWith = InkLabel("StartsWith", page.transform, $"<color={Muted}>Starts with</color>", 22, TextAnchor.MiddleLeft);
+        startsWith.supportRichText = true;
+        TopStretch(startsWith.rectTransform, -544, 32, 32);
+        for (int i = 0; i < MAX_START_WEAPONS; i++) {
+            _weapons[i] = new WeaponTile(page.transform, START_TILE);
+            TopLeft(_weapons[i].Rect, 32f + i * (START_TILE + 14f), -584, START_TILE, START_TILE);
+        }
 
         Button back = CreateButton("Back", _infoPanel, "Back", 28, onBack, out _, ButtonStyle.Wood, 0.8f);
         ((RectTransform)back.transform).Place(Vector2.zero, Vector2.zero, new Vector2(30, 32), new Vector2(150, 92));
@@ -131,12 +140,15 @@ public class CharacterSelect {
         picture.rectTransform.Stretch(11f);
     }
 
-    private static StatRow BuildStat(Transform parent, string name, float y) {
-        Text label = InkLabel(name, parent, name, 21, TextAnchor.MiddleLeft);
-        TopLeft(label.rectTransform, 32, y, 150, 34);
+    private static StatRow BuildStat(Transform parent, StatDef stat, float y) {
+        string name = stat.Name;
+        Image area = CreatePanel(name, parent, Color.clear);
+        TopLeft(area.rectTransform, 30, y + 3f, 438, 40);
+        HoverTip.Add(area).Stat = stat;
+        TopLeft(CreateIcon(name + "Icon", parent, stat.Icon).rectTransform, 30, y + 1f, 36, 36);
         var row = new StatRow();
         row.FillImage = CreateBar(name + "Bar", parent, new Color(0, 0, 0, 0.4f), Neutral, out row.Fill, true);
-        TopLeft((RectTransform)row.FillImage.transform.parent.parent, 184, y - 9f, 196, 16);
+        TopLeft((RectTransform)row.FillImage.transform.parent.parent, 82, y - 9f, 296, 16);
         row.Value = InkLabel(name + "Value", parent, "", 21, TextAnchor.MiddleRight);
         TopLeft(row.Value.rectTransform, 384, y, 84, 34);
         return row;
@@ -158,34 +170,38 @@ public class CharacterSelect {
         int best = SaveSystem.BestWaveOf(c.Id);
         _status.text = !unlocked ? $"Clear wave {WaveManager.LAST_WAVE} to unlock" : best > 0 ? $"Best wave: {best}" : "Not played yet";
 
-        SetStat(0, c.Hearts / 5f, $"{c.Hearts}", c.Hearts - BASE_HEARTS);
-        SetStat(1, (c.Speed - 5f) / 4f, $"{c.Speed:0.0}", c.Speed - BASE_SPEED);
+        SetStat(0, c.Hearts / 5f, c.Hearts);
+        SetStat(1, (c.Speed - 5f) / 4f, c.Speed);
         SetPercent(2, c.Cure);
         SetPercent(3, c.Haste);
         SetPercent(4, c.Range);
         SetPercent(5, c.Area);
-        SetPercent(6, c.Resist);
-        SetStat(7, 0.5f + c.Luck / 30f, c.Luck > 0 ? $"+{c.Luck}" : $"{c.Luck}", c.Luck);
+        SetPercent(6, -c.Resist);
+        float baseLuck = StatInfo.Get(StatType.Luck).Base;
+        SetStat(7, (baseLuck + c.Luck) / (baseLuck * 2f), baseLuck + c.Luck);
 
-        string muted = Skinned ? "#8a6542" : "#cccccc";
-        _passive.text = $"<color={muted}>Passive</color>\n{c.PassiveText}";
-        string weapons = "";
-        foreach (WeaponItem w in c.CreateWeapons()) weapons += $"\n{w.Def.Name}  <size=18><color={muted}>{w.Rarity}</color></size>";
-        _weapons.text = $"<color={muted}>Starts with</color>{weapons}";
+        _passive.text = $"<color={Muted}>Passive</color>\n{c.PassiveText}";
+        WeaponItem[] weapons = c.CreateWeapons();
+        for (int i = 0; i < MAX_START_WEAPONS; i++) {
+            WeaponItem w = i < weapons.Length ? weapons[i] : null;
+            _weapons[i].Set(w);
+            _weapons[i].Rect.gameObject.SetActive(w != null);
+        }
 
         _start.interactable = unlocked;
         _startLabel.text = unlocked ? "Start" : "Locked";
     }
 
-    private void SetPercent(int row, float value) {
-        int percent = Mathf.RoundToInt(value * 100f);
-        SetStat(row, 0.5f + value / 0.7f, percent > 0 ? $"+{percent}%" : $"{percent}%", value);
+    private void SetPercent(int row, float bonus) {
+        SetStat(row, 0.5f + bonus / 0.7f, StatInfo.Get(StatRows[row]).Base * (1f + bonus));
     }
 
-    private void SetStat(int index, float fill, string text, float comparedToBase) {
+    private void SetStat(int index, float fill, float value) {
         StatRow row = _stats[index];
-        SetBar(row.Fill, Mathf.Max(0.06f, fill));
-        row.FillImage.color = comparedToBase > 0.001f ? Good : comparedToBase < -0.001f ? Bad : Neutral;
-        row.Value.text = text;
+        StatDef def = StatInfo.Get(StatRows[index]);
+        int better = StatInfo.Compare(def, value);
+        SetBar(row.Fill, Mathf.Clamp(fill, 0.06f, 1f));
+        row.FillImage.color = better > 0 ? Good : better < 0 ? Bad : Neutral;
+        row.Value.text = def.Format(value);
     }
 }

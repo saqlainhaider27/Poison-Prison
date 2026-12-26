@@ -32,13 +32,13 @@ public class RunProgress {
         foreach (RelicDef def in ItemCatalog.Relics) {
             if (!relics.TryGetValue(def.Id, out int count)) continue;
             count = Mathf.Clamp(count, 0, def.Max);
-            for (int i = 0; i < count; i++) def.Apply?.Invoke();
+            for (int i = 0; i < count; i++) def.Apply();
             if (count > 0) _relics[def.Id] = count;
         }
         foreach (BuffDef def in ItemCatalog.Buffs) {
             if (!buffs.TryGetValue(def.Id, out int stacks)) continue;
             stacks = Mathf.Clamp(stacks, 0, def.MaxStacks);
-            for (int i = 0; i < stacks; i++) def.Apply?.Invoke();
+            for (int i = 0; i < stacks; i++) def.Apply();
             if (stacks > 0) _buffStacks[def.Id] = stacks;
         }
         OnChanged?.Invoke();
@@ -51,7 +51,7 @@ public class RunProgress {
         }
         _relics[def.Id] = RelicCount(def.Id) + 1;
         SFX.Play(SFX.Buy, 0.7f);
-        def.Apply?.Invoke();
+        def.Apply();
         OnChanged?.Invoke();
         return true;
     }
@@ -60,7 +60,7 @@ public class RunProgress {
         _buffStacks[def.Id] = BuffStacks(def) + 1;
         SFX.Play(SFX.PowerUp, 0.8f);
         if (Player.Exists) GameFX.Play(l => l.BuffTaken, Player.Instance.transform.position, 1f, true);
-        def.Apply?.Invoke();
+        def.Apply();
         OnChanged?.Invoke();
     }
 

@@ -10,9 +10,9 @@ public class WaveManager : MonoBehaviour {
     [SerializeField] private float _minDistanceFromPlayer = 8f;
 
     [Header("Wave tuning")]
-    [SerializeField] private int _baseVillagers = 12;
+    [SerializeField] private int _baseVillagers = 16;
     [SerializeField] private int _villagersPerWave = 2;
-    [SerializeField] private int _maxVillagers = 32;
+    [SerializeField] private int _maxVillagers = 38;
     [SerializeField] private float _patientZeroDelay = 2.5f;
     [SerializeField, Range(0.3f, 1f)] private float _outbreakThreshold = 0.5f;
     [SerializeField] private float _baseDuration = 45f;
@@ -20,6 +20,8 @@ public class WaveManager : MonoBehaviour {
     [SerializeField] private float _maxDuration = 90f;
 
     public const int LAST_WAVE = 20;
+    // Curing takes several hits, so the infection spreads slower to match.
+    private const float BASE_INFECTION = 0.52f;
     private const float HOURGLASS_LEVEL = 0.4f;
     private const float HOURGLASS_FREEZE = 3f;
 
@@ -63,7 +65,7 @@ public class WaveManager : MonoBehaviour {
     }
 
     public int VillagerCount(int wave) => Mathf.Min(_baseVillagers + _villagersPerWave * (wave - 1), _maxVillagers);
-    public int PatientZeroCount(int wave) => Mathf.Min(1 + (wave - 1) / 3, 5);
+    public int PatientZeroCount(int wave) => Mathf.Min(1 + (wave - 1) / 4, 5);
 
     private const int MAX_BRUTES = 4;
     private bool _debutShown;
@@ -99,8 +101,8 @@ public class WaveManager : MonoBehaviour {
 
     private void ApplyDifficulty(int wave) {
         Infected.DifficultySpeed = Mathf.Min(1f + 0.05f * (wave - 1), 1.5f);
-        Infected.DifficultyResistance = 1f + 0.12f * (wave - 1);
-        Infected.DifficultyInfection = 1f + 0.07f * (wave - 1);
+        Infected.DifficultyResistance = 1f + 0.09f * (wave - 1);
+        Infected.DifficultyInfection = BASE_INFECTION * (1f + 0.045f * (wave - 1));
         Infected.DifficultySight = Mathf.Min(wave - 1, 10);
         Infected.HearingRadius = wave >= 3 ? Mathf.Min(4f + (wave - 3), 9f) : 0f;
     }
@@ -282,9 +284,9 @@ public class WaveManager : MonoBehaviour {
             Cured = CuredThisWave,
         };
         if (!overrun) {
-            result.SurvivorCoins = Wallet.Instance.Earn(result.Survivors * 2);
-            result.ClearBonus = Wallet.Instance.Earn(10 + 4 * CurrentWave);
-            result.HealthBonus = Wallet.Instance.Earn(Mathf.RoundToInt((1f - InfectedShare) * (15f + 3f * CurrentWave)));
+            result.SurvivorCoins = Wallet.Instance.Earn(result.Survivors);
+            result.ClearBonus = Wallet.Instance.Earn(8 + 2 * CurrentWave);
+            result.HealthBonus = Wallet.Instance.Earn(Mathf.RoundToInt((1f - InfectedShare) * (5f + CurrentWave)));
         }
         result.TotalCoins = result.SurvivorCoins + result.ClearBonus + result.HealthBonus;
 

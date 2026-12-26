@@ -30,7 +30,7 @@ public class Infected : Villager {
     private const float ZERO_PROWL_SPEED = 1.5f;
     private const float TURNING_TIME = 2.2f;
     private const float FLANK_WIDTH = 2.4f;
-    private const float BASE_RESISTANCE = 10f;
+    private const float BASE_RESISTANCE = 30f;
     private const float PUSH_TIME = 0.2f;
     private const float LASTING_CURE_TIME = 2f;
 
@@ -130,19 +130,19 @@ public class Infected : Villager {
             case InfectedVariant.Runner:
                 _variantSpeed = 1.35f;
                 _variantRange = 0.85f;
-                resistance = 8f;
+                resistance = 22f;
                 transform.localScale = Vector3.one * 0.92f;
                 break;
             case InfectedVariant.Brute:
                 _variantSpeed = 0.8f;
                 _variantRange = 1.5f;
-                resistance = 30f;
+                resistance = 90f;
                 transform.localScale = Vector3.one * 1.3f;
                 break;
             case InfectedVariant.Crawler:
                 _variantSpeed = 0.7f;
                 _variantRange = 0.8f;
-                resistance = 6f;
+                resistance = 18f;
                 transform.localScale = Vector3.one * 0.95f;
                 break;
             default:

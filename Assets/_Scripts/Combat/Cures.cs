@@ -5,7 +5,7 @@ using UnityEngine;
 // Every weapon hit goes through here, so cure power, miracles and chain cures work the same for all of them.
 public static class Cures {
     private const float MIRACLE_MULTIPLIER = 2f;
-    private const float CHAIN_CURE = 8f;
+    private const float CHAIN_CURE = 12f;
     private const float BODY_RADIUS = 0.35f;
     private const float BRUTE_BONUS = 0.15f;
     private const float VILLAGE_BONUS = 0.03f;
@@ -13,6 +13,7 @@ public static class Cures {
     private const float FIRST_CURE_SHARE = 0.3f;
     private const float FIRST_CURE_RANGE = 40f;
 
+    private static readonly Color HitColor = new Color(0.75f, 1f, 0.6f);
     private static readonly Color MiracleColor = new Color(1f, 0.92f, 0.4f);
 
     public static bool Hit(Infected target, float cure, bool fromChain = false) {
@@ -29,6 +30,8 @@ public static class Cures {
             amount *= MIRACLE_MULTIPLIER;
             FloatingText.Spawn("Miracle!", position + Vector3.up * 2.4f, MiracleColor, 0.8f, 22);
         }
+        Vector3 beside = UnityEngine.Random.insideUnitSphere * 0.5f;
+        FloatingText.Spawn($"{Mathf.Max(1f, amount):0}", position + beside + Vector3.up * 1.9f, miracle ? MiracleColor : HitColor, 0.55f, miracle ? 24 : 17);
         bool cured = target.TakeCure(amount, fromChain);
         if (miracle && run.BuffStacks(Blessing.Overdose) > 0) {
             SplashEffect.Spawn(position, OVERDOSE_RADIUS, new Color(1f, 0.92f, 0.4f, 0.35f));

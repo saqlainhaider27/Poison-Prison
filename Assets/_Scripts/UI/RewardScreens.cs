@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +13,8 @@ public class RewardScreens {
     private const float PAD = 40f;
     private const float INNER = WIDTH - PAD * 2f;
     private const float CARD_GAP = 28f;
-    private const float CARD_HEIGHT = 226f;
+    private const float BLESSING_HEIGHT = 196f;
+    private const float WEAPON_CARD = 290f;
     private const float BOTTOM_HEIGHT = 196f;
     private const float CARRIED_WIDTH = 1240f;
     private const int MAX_RELIC_ROWS = 7;
@@ -28,6 +28,7 @@ public class RewardScreens {
         public CanvasGroup Group;
         public Image Tag;
         public Text TagLabel;
+        public Image Icon;
         public Text Name;
         public Text Body;
         public GameObject Coin;
@@ -37,14 +38,13 @@ public class RewardScreens {
     private class RelicRow {
         public Button Button;
         public Image Stripe;
+        public Image Icon;
         public Text Label;
         public Text Cost;
     }
 
     private class CarriedSlot {
-        public CanvasGroup Group;
-        public Image Stripe;
-        public Text Name;
+        public WeaponTile Tile;
         public Button Combine;
         public Button Sell;
         public Text SellLabel;
@@ -70,7 +70,9 @@ public class RewardScreens {
     private readonly List<Card> _blessings = new List<Card>();
     private readonly List<Card> _weapons = new List<Card>();
     private readonly List<RelicRow> _relics = new List<RelicRow>();
-    private Text _build;
+    private StatGrid _stats;
+    private Text _passive;
+    private Text _owned;
     private Text _buildTitle;
 
     private Loadout Loadout => Loadout.Instance;
@@ -137,22 +139,18 @@ public class RewardScreens {
         return w;
     }
 
+    // A square with the weapon in it, and its two buttons beside it.
     private static CarriedSlot BuildCarriedSlot(Transform parent, int slot, float x, float width) {
-        Image box = SkinPanel("Slot" + slot, parent, k => k.Button, new Color(0, 0, 0, 0.35f), 1.8f);
-        box.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -46), new Vector2(width, BOTTOM_HEIGHT - 64f));
-        var s = new CarriedSlot { Group = Tweens.Group(box) };
-        s.Stripe = CreatePanel("Stripe", box.transform, Color.clear);
-        s.Stripe.raycastTarget = false;
-        TopStretch(s.Stripe.rectTransform, -12, 6, 16);
-        s.Name = InkLabel("Name", box.transform, "", 20, TextAnchor.MiddleCenter, FontStyle.Bold);
-        s.Name.supportRichText = true;
-        TopStretch(s.Name.rectTransform, -20, 50, 10);
-        FitText(s.Name, 13, 20);
-        float half = (width - 28f) * 0.5f;
-        s.Combine = SmallButton("Combine", box.transform, "Combine", ButtonStyle.Red, () => Loadout.Instance.TryCombine(slot), out _);
-        ((RectTransform)s.Combine.transform).Place(Vector2.zero, Vector2.zero, new Vector2(12, 12), new Vector2(half, 46));
-        s.Sell = SmallButton("Sell", box.transform, "", ButtonStyle.Wood, () => Loadout.Instance.TrySell(slot, GameManager.Instance.NextWave), out s.SellLabel);
-        ((RectTransform)s.Sell.transform).Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 12), new Vector2(half, 46));
+        const float square = BOTTOM_HEIGHT - 62f;
+        RectTransform root = NewRect("Slot" + slot, parent);
+        root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -46), new Vector2(width, square));
+        var s = new CarriedSlot { Tile = new WeaponTile(root, square) };
+        TopLeft(s.Tile.Rect, 0, 0, square, square);
+        float side = width - square - 6f;
+        s.Combine = SmallButton("Combine", root, "Combine", ButtonStyle.Red, () => Loadout.Instance.TryCombine(slot), out _);
+        TopLeft((RectTransform)s.Combine.transform, square + 6f, -12, side, 50);
+        s.Sell = SmallButton("Sell", root, "", ButtonStyle.Wood, () => Loadout.Instance.TrySell(slot, GameManager.Instance.NextWave), out s.SellLabel);
+        TopLeft((RectTransform)s.Sell.transform, square + 6f, -72, side, 50);
         return s;
     }
 
@@ -191,9 +189,9 @@ public class RewardScreens {
         BuildSectionTitle(_loot, "Choose a blessing  <size=21>It is free and lasts all run</size>", -96);
         for (int i = 0; i < 3; i++) {
             int index = i;
-            _blessings.Add(BuildCard(_loot.Frame, i, -142, () => _gm.PickBuff(_gm.DraftChoices[index]), false));
+            _blessings.Add(BuildBlessingCard(_loot.Frame, i, -142, () => _gm.PickBuff(_gm.DraftChoices[index])));
         }
-        const float weaponsTop = -380f;
+        const float weaponsTop = -350f;
         BuildSectionTitle(_loot, "Weapons found  <size=21>Buy as many as you like. Two identical weapons combine into a rarer one</size>", weaponsTop);
         BuildReroll(_loot, -PAD, weaponsTop + 3f, () => {
             bool rolled = Offers.Instance.TryRerollWeapons();
@@ -202,38 +200,68 @@ public class RewardScreens {
         });
         for (int i = 0; i < 3; i++) {
             int index = i;
-            _weapons.Add(BuildCard(_loot.Frame, i, weaponsTop - 52f, () => Offers.Instance.TryBuyWeapon(index), true));
+            _weapons.Add(BuildWeaponCard(_loot.Frame, i, weaponsTop - 50f, () => Offers.Instance.TryBuyWeapon(index),
+                () => index < Offers.Instance.Weapons.Length ? Offers.Instance.Weapons[index] : null));
         }
     }
 
-    private static Card BuildCard(Transform parent, int column, float y, Action onClick, bool priced) {
+    // Wide card: picture on the left, text beside it.
+    private static Card BuildBlessingCard(Transform parent, int column, float y, Action onClick) {
         const float width = (INNER - CARD_GAP * 2f) / 3f;
+        const float icon = 116f;
+        const float textLeft = icon + 44f;
+        Card card = BuildCard(parent, column, PAD + column * (width + CARD_GAP), y, width, BLESSING_HEIGHT, onClick);
+        card.Icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(28, 0), new Vector2(icon, icon));
+        const float textWidth = width - textLeft - 24f;
+        card.Name = Title("Name", card.Button.transform, "", 27, TextAnchor.MiddleCenter, Ink, false);
+        TopLeft(card.Tag.rectTransform, textLeft + (textWidth - 150f) * 0.5f, -14, 150, 26);
+        TopLeft(card.Name.rectTransform, textLeft, -42, textWidth, 36);
+        TopLeft(card.Body.rectTransform, textLeft, -80, textWidth, 56);
+        FitText(card.Name, 16, 27);
+        FitText(card.Body, 12, 20);
+        BuildAction(card, new Vector2(textLeft * 0.5f - 12f, 12), new Vector2(200, 42), false);
+        return card;
+    }
+
+    // Square card: only the picture, rarity and price. The name and numbers are in its tooltip.
+    private static Card BuildWeaponCard(Transform parent, int column, float y, Action onClick, Func<WeaponItem> weapon) {
+        const float gap = 56f;
+        const float left = (WIDTH - WEAPON_CARD * 3f - gap * 2f) * 0.5f;
+        Card card = BuildCard(parent, column, left + column * (WEAPON_CARD + gap), y, WEAPON_CARD, WEAPON_CARD, onClick);
+        card.Tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -13), new Vector2(140, 24));
+        card.Icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(144, 144));
+        TopStretch(card.Body.rectTransform, -198, 28, 18);
+        FitText(card.Body, 12, 18);
+        BuildAction(card, new Vector2(0, 13), new Vector2(190, 44), true);
+        HoverTip.Add(card.Button.image).Weapon = weapon;
+        return card;
+    }
+
+    private static Card BuildCard(Transform parent, int column, float x, float y, float width, float height, Action onClick) {
         Button b = CreateButton("Card" + column, parent, "", 20, onClick, out Text unused, ButtonStyle.Parchment, 1.1f);
         UnityEngine.Object.Destroy(unused.gameObject);
         ColorBlock colors = b.colors;
         colors.disabledColor = Color.white;
         b.colors = colors;
         b.GetComponent<ButtonJuice>().HoverScale = 1.03f;
-        TopLeft((RectTransform)b.transform, PAD + column * (width + CARD_GAP), y, width, CARD_HEIGHT);
+        TopLeft((RectTransform)b.transform, x, y, width, height);
 
         var card = new Card { Button = b, Group = Tweens.Group(b) };
         card.Tag = SkinPanel("Rarity", b.transform, k => k.BarWhite, Color.white, 1.6f);
-        card.Tag.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(150, 28));
-        card.TagLabel = Title("Label", card.Tag.transform, "", 17, TextAnchor.MiddleCenter, new Color(0.18f, 0.1f, 0.04f), false);
+        card.TagLabel = Title("Label", card.Tag.transform, "", 16, TextAnchor.MiddleCenter, new Color(0.18f, 0.1f, 0.04f), false);
         card.TagLabel.rectTransform.Stretch(2);
-        card.Name = Title("Name", b.transform, "", 29, TextAnchor.MiddleCenter, Ink, false);
-        TopStretch(card.Name.rectTransform, -46, 38, 24);
+        card.Icon = CreateIcon("Icon", b.transform);
         card.Body = InkLabel("Body", b.transform, "", 20, TextAnchor.UpperCenter);
         card.Body.supportRichText = true;
-        TopStretch(card.Body.rectTransform, -86, 74, 24);
-        FitText(card.Body, 13, 20);
-
-        Image action = SkinPanel("Action", b.transform, k => k.ButtonRed, new Color(0.88f, 0.27f, 0.2f), 1.1f);
-        action.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(210, 48));
-        if (priced) card.Coin = CoinIcon(action.transform, 24, 28);
-        card.Action = Title("Label", action.transform, "", 23, TextAnchor.MiddleCenter, InkLight);
-        card.Action.rectTransform.Stretch(4);
         return card;
+    }
+
+    private static void BuildAction(Card card, Vector2 position, Vector2 size, bool priced) {
+        Image action = SkinPanel("Action", card.Button.transform, k => k.ButtonRed, new Color(0.88f, 0.27f, 0.2f), 1.1f);
+        action.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), position, size);
+        if (priced) card.Coin = CoinIcon(action.transform, 22, 26);
+        card.Action = Title("Label", action.transform, "", 22, TextAnchor.MiddleCenter, InkLight);
+        card.Action.rectTransform.Stretch(4);
     }
 
     private void BuildShop() {
@@ -259,10 +287,15 @@ public class RewardScreens {
         TopLeft(_buildTitle.rectTransform, PAD + leftWidth + 32f, top, 400, 42);
         Image build = SkinPanel("BuildPanel", _shop.Frame, k => k.Parchment, new Color(0, 0, 0, 0.3f), 1.2f);
         TopLeft(build.rectTransform, PAD + leftWidth + 24f, -162, INNER - leftWidth - 24f, listHeight);
-        _build = InkLabel("Build", build.transform, "", 19, TextAnchor.UpperLeft);
-        _build.supportRichText = true;
-        _build.rectTransform.Stretch(24);
-        FitText(_build, 11, 19);
+        _passive = InkLabel("Passive", build.transform, "", 18, TextAnchor.MiddleLeft);
+        TopStretch(_passive.rectTransform, -16, 44, 24);
+        FitText(_passive, 13, 18);
+        _stats = new StatGrid(build.transform, -66f, INNER - leftWidth - 24f, 4, 46f);
+        float ownedTop = 66f + _stats.Height + 14f;
+        _owned = InkLabel("Owned", build.transform, "", 18, TextAnchor.UpperLeft);
+        _owned.supportRichText = true;
+        TopStretch(_owned.rectTransform, -ownedTop, listHeight - ownedTop - 18f, 24);
+        FitText(_owned, 11, 18);
     }
 
     private static RelicRow BuildRelicRow(Transform parent, Action onBuy) {
@@ -271,7 +304,7 @@ public class RewardScreens {
         label.alignment = TextAnchor.MiddleLeft;
         label.font = UIFactory.Font;
         label.supportRichText = true;
-        label.rectTransform.offsetMin = new Vector2(34, 4);
+        label.rectTransform.offsetMin = new Vector2(94, 4);
         label.rectTransform.offsetMax = new Vector2(-150, -4);
         FitText(label, 13, 21);
         var row = new RelicRow { Button = b, Label = label };
@@ -281,6 +314,8 @@ public class RewardScreens {
         row.Stripe.rectTransform.anchorMax = new Vector2(0, 1);
         row.Stripe.rectTransform.offsetMin = new Vector2(12, 12);
         row.Stripe.rectTransform.offsetMax = new Vector2(20, -12);
+        row.Icon = CreateIcon("Icon", b.transform);
+        row.Icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(30, 0), new Vector2(54, 54));
         Image badge = SkinPanel("CostBadge", b.transform, k => k.Wood, ButtonColor, 2.4f);
         badge.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-12, 0), new Vector2(124, 44));
         CoinIcon(badge.transform, 12, 24);
@@ -310,17 +345,11 @@ public class RewardScreens {
         for (int i = 0; i < w.Carried.Count; i++) {
             CarriedSlot slot = w.Carried[i];
             bool filled = i < Loadout.Weapons.Count;
-            slot.Group.alpha = filled ? 1f : 0.5f;
+            slot.Tile.Set(filled ? Loadout.Weapons[i] : null);
             slot.Combine.gameObject.SetActive(filled && Loadout.CanCombine(i));
             slot.Sell.gameObject.SetActive(filled && Loadout.CanSell);
-            if (!filled) {
-                slot.Name.text = "Empty";
-                slot.Stripe.color = Color.clear;
-                continue;
-            }
+            if (!filled) continue;
             WeaponItem item = Loadout.Weapons[i];
-            slot.Name.text = $"{item.Def.Name}\n<size=15><color={Muted}>{item.Rarity}   Cure {item.Cure:0.#}</color></size>";
-            slot.Stripe.color = Rarities.ColorOf(item.Rarity);
             slot.SellLabel.text = $"Sell +{Loadout.SellValueOf(item, _gm.NextWave)}";
         }
     }
@@ -338,10 +367,11 @@ public class RewardScreens {
             if (!shown) continue;
             BuffDef buff = _gm.DraftChoices[i];
             bool chosen = _gm.ChosenBuff == buff;
-            int stacks = Run.BuffStacks(buff);
             SetTag(card, buff.Rarity);
+            card.Icon.SetIcon(buff.Icon);
             card.Name.text = buff.Name;
-            card.Body.text = stacks > 0 && !chosen ? $"{buff.Description}\n<size=17><color={Muted}>You have {stacks}</color></size>" : buff.Description;
+            string preview = chosen ? "" : StatInfo.Preview(buff.Changes);
+            card.Body.text = preview.Length > 0 ? $"{buff.Description}\n<size=19><color={Good}>{preview}</color></size>" : buff.Description;
             card.Action.text = chosen ? "Chosen" : "Choose";
             card.Button.interactable = _gm.ChosenBuff == null;
             card.Group.alpha = _gm.ChosenBuff == null || chosen ? 1f : 0.45f;
@@ -355,7 +385,7 @@ public class RewardScreens {
             card.Tag.gameObject.SetActive(item != null);
             card.Group.alpha = item != null ? 1f : 0.45f;
             if (item == null) {
-                card.Name.text = "Bought";
+                card.Icon.SetIcon(null);
                 card.Body.text = "";
                 card.Action.text = "Sold out";
                 card.Button.interactable = false;
@@ -363,13 +393,10 @@ public class RewardScreens {
             }
             int price = Loadout.PriceOf(item, _gm.NextWave);
             bool room = Loadout.HasRoomFor(item);
-            WeaponDef def = item.Def;
             SetTag(card, item.Rarity);
-            card.Name.text = def.Name;
-            string note = Loadout.CombinesWithCarried(item) ? $"<color={Good}>Combines with the one you carry</color>"
-                : !room ? $"<color=#b0291a>Your weapon slots are full: sell or combine one first</color>"
-                : $"<color={Muted}>{def.Family} weapon</color>";
-            card.Body.text = $"{def.Description}\n<size=17><color={Muted}>Cure {item.Cure:0.#}   Every {item.Cooldown:0.##}s   Range {def.Range:0.#}m   Contact {def.Contact:0.#}m</color>\n{note}</size>";
+            card.Icon.SetIcon(item.Def.Icon);
+            card.Body.text = Loadout.CombinesWithCarried(item) ? $"<color={Good}>Combines with yours</color>"
+                : room ? "" : "<color=#b0291a>Slots full: sell or combine first</color>";
             card.Action.text = room ? $"Buy {price}" : "Full";
             bool affordable = Wallet.Instance.CanAfford(price);
             card.Button.interactable = room && affordable;
@@ -401,6 +428,7 @@ public class RewardScreens {
             if (relic == null) {
                 row.Label.text = $"<color={Muted}>Bought</color>";
                 row.Stripe.color = Color.clear;
+                row.Icon.SetIcon(null);
                 row.Cost.text = "-";
                 row.Button.interactable = false;
                 continue;
@@ -408,43 +436,17 @@ public class RewardScreens {
             int price = Rarities.Price(relic.Rarity, _gm.NextWave);
             string owned = relic.Max > 1 ? $"  <size=17><color={Good}>{Run.RelicCount(relic.Id)}/{relic.Max}</color></size>" : "";
             row.Label.text = $"{relic.Name}{owned}  <size=16><color={Muted}>{relic.Rarity}</color></size>\n<size=18><color={Muted}>{relic.Description}</color></size>";
+            string preview = StatInfo.Preview(relic.Changes);
+            if (preview.Length > 0) row.Label.text += $"   <size=17><color={Good}>{preview}</color></size>";
             row.Stripe.color = Rarities.ColorOf(relic.Rarity);
+            row.Icon.SetIcon(relic.Icon);
             row.Cost.text = $"{price}";
             row.Button.interactable = Wallet.Instance.CanAfford(price);
         }
         _buildTitle.text = Characters.Current.Name;
-        _build.text = DescribeRun();
-    }
-
-    private string DescribeRun() {
-        PlayerStats s = PlayerStats.Instance;
-        var sb = new StringBuilder();
-        sb.Append($"{Characters.Current.PassiveText}\n\n<size=22>Stats</size>\n");
-        sb.Append($"<color={Muted}>Hearts</color> {(Player.Exists ? Player.Instance.Health : 0)}/{s.GetInt(StatType.MaxHealth)}    ");
-        sb.Append($"<color={Muted}>Speed</color> {s.Get(StatType.MoveSpeed):0.#}    <color={Muted}>Luck</color> {s.Get(StatType.Luck):0}\n");
-        sb.Append($"<color={Muted}>Cure power</color> {Percent(StatType.CurePower)}    <color={Muted}>Attack speed</color> {Percent(StatType.AttackSpeed)}\n");
-        sb.Append($"<color={Muted}>Contact area</color> {Percent(StatType.ContactArea)}    <color={Muted}>Range</color> {Percent(StatType.Range)}\n");
-        sb.Append($"<color={Muted}>Miracle chance</color> {Percent(StatType.MiracleChance)}    <color={Muted}>Coins</color> {Percent(StatType.CoinMultiplier)}\n");
-
-        sb.Append("\n<size=22>Relics</size>\n");
-        int before = sb.Length;
-        foreach (RelicDef r in ItemCatalog.Relics) AppendOwned(sb, before, r.Name, Run.RelicCount(r.Id));
-        if (sb.Length == before) sb.Append($"<color={Muted}>None yet</color>");
-
-        sb.Append("\n\n<size=22>Blessings</size>\n");
-        before = sb.Length;
-        foreach (BuffDef b in ItemCatalog.Buffs) AppendOwned(sb, before, b.Name, Run.BuffStacks(b));
-        if (sb.Length == before) sb.Append($"<color={Muted}>None yet</color>");
-        return sb.ToString();
-    }
-
-    private static string Percent(StatType stat) => $"{PlayerStats.Instance.Get(stat) * 100f:0}%";
-
-    private static void AppendOwned(StringBuilder sb, int start, string name, int count) {
-        if (count <= 0) return;
-        if (sb.Length > start) sb.Append(", ");
-        sb.Append(name);
-        if (count > 1) sb.Append(" x").Append(count);
+        _passive.text = Characters.Current.PassiveText;
+        _stats.Refresh();
+        _owned.text = RunSummary.OwnedItems();
     }
 
     private static void DealCards(List<Card> cards, float delay) {

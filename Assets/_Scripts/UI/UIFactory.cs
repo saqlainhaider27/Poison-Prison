@@ -53,6 +53,20 @@ public static class UIFactory {
         return img;
     }
 
+    // An item or stat picture; hidden while it has no sprite.
+    public static Image CreateIcon(string name, Transform parent, Sprite sprite = null) {
+        Image icon = CreatePanel(name, parent, Color.white);
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        icon.SetIcon(sprite);
+        return icon;
+    }
+
+    public static void SetIcon(this Image icon, Sprite sprite) {
+        icon.sprite = sprite;
+        icon.enabled = sprite != null;
+    }
+
     public static Text InkLabel(string name, Transform parent, string text, int size, TextAnchor align, FontStyle style = FontStyle.Normal) {
         Text t = CreateLabel(name, parent, text, size, align, Ink, style);
         if (Skinned) NoShadow(t);

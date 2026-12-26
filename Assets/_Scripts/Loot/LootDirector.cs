@@ -2,10 +2,10 @@ using UnityEngine;
 using UnityEngine.AI;
 
 public class LootDirector : MonoBehaviour {
-    [SerializeField] private float _crateInterval = 14f;
+    [SerializeField] private float _crateInterval = 20f;
     [SerializeField] private int _maxCratesOnMap = 2;
 
-    private const float DROPS_PER_LUCK = 0.005f;
+    private const float DROP_CHANCE = 0.12f;
 
     private float _nextCrate;
 
@@ -41,8 +41,8 @@ public class LootDirector : MonoBehaviour {
     }
 
     private void HandleVillagerCured(Vector3 position, bool fromChain, InfectedVariant variant) {
-        float chance = (PlayerStats.Instance.Get(StatType.LootChance) + PlayerStats.Instance.Get(StatType.Luck) * DROPS_PER_LUCK) * (fromChain ? 0.5f : 1f);
-        if (variant == InfectedVariant.Brute) chance += 0.3f;
+        float chance = DROP_CHANCE * PlayerStats.Instance.LuckFactor * (fromChain ? 0.5f : 1f);
+        if (variant == InfectedVariant.Brute) chance += 0.2f;
         if (Random.value < chance) {
             DropLoot(position);
         }
@@ -50,7 +50,7 @@ public class LootDirector : MonoBehaviour {
 
     private static void DropLoot(Vector3 position) {
         float r = Random.value;
-        if (r < 0.55f) Pickup.BurstCoins(position, Random.Range(3, 7));
+        if (r < 0.55f) Pickup.BurstCoins(position, Random.Range(1, 4));
         else Pickup.Pop(r < 0.93f ? PickupKind.RandomBuff : PickupKind.Heart, position);
     }
 

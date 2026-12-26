@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51788646c757d514ca63c4a5b08ea607, type: 3}
+  m_Name: Coins per cure
+  m_EditorClassIdentifier: Assembly-CSharp::StatDef
+  Stat: 12
+  Name: Coins per cure
+  Icon: {fileID: 21300000, guid: 3e47e6e611912db4dae7e86504f6f98c, type: 3}
+  Base: 1
+  Min: 0
+  Max: 100
+  LowerIsBetter: 0
+  DisplayScale: 1
+  NumberFormat: 0
+  Suffix: 
+  ShowInStatPanels: 0
+  Order: 200

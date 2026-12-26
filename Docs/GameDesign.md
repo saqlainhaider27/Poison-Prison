@@ -33,13 +33,13 @@ You lose if you run out of hearts or more than half the village is infected, as 
 
 ## Curing instead of killing
 
-- Every infected has **resistance**, which works like a health bar. Hits lower it. At zero they turn back into a healthy villager.
-- Resistance grows 12% of its base value per wave.
-- Infected spread the infection 7% faster per wave.
+- Every infected has **resistance**, which works like a health bar. Hits lower it, each hit shows its number, and a bar shows what is left. At zero they turn back into a healthy villager. A Common weapon needs about 3 or 4 hits to cure a Shambler on wave 1.
+- Resistance grows 9% of its base value per wave.
+- Infected spread the infection 4.5% faster per wave.
 
 The enemy types and their resistance are listed under Infected types.
 
-- **Miracle cure:** a critical hit for double cure. Base chance 3%.
+- **Miracle cure:** a critical hit for double cure. Base chance 5%.
 
 ## How weapons work
 
@@ -49,6 +49,7 @@ The enemy types and their resistance are listed under Infected types.
 - **No ammo.** Potions no longer run out; cooldown is the only limit.
 - **Five slots.** You can carry the same weapon twice.
 - **Merging:** two copies of the same weapon at the same rarity combine into one of the next rarity. Each step gives x1.35 cure and 5% shorter cooldown.
+- Only the six weapons already in the game use the current balance. The rest get rebalanced when they are built, because resistance is now three times higher.
 - The table shows each weapon at its lowest rarity. Any weapon can reach Mythic by merging.
 
 ## Full item list: weapons
@@ -59,7 +60,7 @@ Flasks and splashes, best against crowds.
 
 | Weapon | Rarity | Cure | Cooldown | Range | Contact | Cure/s per target | What it does |
 |---|---|---|---|---|---|---|---|
-| Splash Potion | Common | 12 | 1.6s | 10m | 2.8m | 7.5 | Lobbed at the thickest group; splashes everyone in the circle |
+| Splash Potion | Common | 11 | 1.4s | 7m | 1.9m | 7.9 | Lobbed at the thickest group; splashes everyone in the circle |
 | Twin Vials | Common | 6 | 0.9s | 8m | 1.3m | 6.7 | Throws two small vials at two different targets |
 | Remedy Puddle | Rare | 5 x 6 | 3.4s | 9m | 2.6m | 8.8 | Leaves a puddle for 3s that cures twice a second |
 | Fizz Bomb | Epic | 32 | 2.4s | 11m | 4.0m | 13.3 | Sticks to a target, fizzes for 0.6s, then bursts |
@@ -71,7 +72,7 @@ Fast, precise, long range.
 
 | Weapon | Rarity | Cure | Cooldown | Range | Contact | Cure/s per target | What it does |
 |---|---|---|---|---|---|---|---|
-| Tonic Revolver | Common | 6 | 0.8s | 11m | 0.4m | 7.5 | Quick single shot at the nearest infected |
+| Tonic Revolver | Common | 9 | 0.8s | 9m | 0.4m | 11.3 | Quick single shot at the nearest infected |
 | Syringe Rifle | Rare | 22 | 2.2s | 18m | 0.4m | 10.0 | Long-range dart that passes through 3 targets |
 | Scatter Sprayer | Rare | 3 x 5 | 1.5s | 7m | 0.5m | 10.0 | Five droplets in a cone; strongest up close |
 | Serum Carbine | Epic | 15 | 1.1s | 14m | 0.4m | 13.6 | Shot bounces to 3 more targets within 5m |
@@ -83,7 +84,7 @@ Lingering zones that hold ground.
 
 | Weapon | Rarity | Cure | Cooldown | Range | Contact | Cure/s per target | What it does |
 |---|---|---|---|---|---|---|---|
-| Sage Bundle | Common | 3 | 0.5s | 3m | 3.0m | 6.0 | Healing smoke that constantly surrounds you |
+| Sage Bundle | Common | 3 | 0.5s | 2.4m | 2.4m | 6.0 | Healing smoke that constantly surrounds you |
 | Healing Seeds | Common | 16 | 2.2s | 4m | 1.8m | 7.3 | Plants a flower that bursts when an infected steps near (max 5) |
 | Pollen Cloud | Rare | 4 x 8 | 3.6s | 9m | 2.4m | 8.9 | Cloud that drifts towards infected for 4s and slows them 20% |
 | Vine Snare | Epic | 9 x 4 | 2.8s | 10m | 2.2m | 12.9 | Roots everyone in the circle for 1.5s while curing them |
@@ -95,7 +96,7 @@ Protection and support.
 
 | Weapon | Rarity | Cure | Cooldown | Range | Contact | Cure/s per target | What it does |
 |---|---|---|---|---|---|---|---|
-| Blessed Lantern | Common | 7 | 0.9s | 2.5m | 1.1m | 7.8 | Orbits you and cures whatever it touches |
+| Blessed Lantern | Common | 5 | 0.55s | 7m | 1.1m | 9.1 | Flies to infected in range, hovers over them until they are cured, then moves on. Several lanterns split up |
 | Hand Bell | Rare | 20 | 2.2s | 6m | 6.0m | 9.1 | Ring spreads out from you and stops infected for 0.4s |
 | Guiding Star | Rare | 10 | 1.0s | 14m | 0.6m | 10.0 | Homing light that never misses |
 | Sunbeam Mirror | Epic | 3 | 0.2s | 12m | 0.8m | 15.0 | Steady beam that sweeps from target to target |
@@ -107,7 +108,7 @@ Chains and helpers.
 
 | Weapon | Rarity | Cure | Cooldown | Range | Contact | Cure/s per target | What it does |
 |---|---|---|---|---|---|---|---|
-| Static Jar | Common | 7 | 1.1s | 8m | 0.5m | 6.4 | Spark that jumps to 2 more targets within 4m |
+| Static Jar | Common | 8 | 1.2s | 7m | 0.5m | 6.7 | Spark that jumps to 2 more targets within 4m |
 | Steam Kettle | Common | 2 | 0.3s | 5m | 1.5m | 6.7 | Short cone of healing steam that pushes infected back |
 | Clockwork Nurse | Rare | 9 | 1.0s | 10m | 0.5m | 9.0 | Small helper that follows you and treats targets by itself |
 | Storm Coil | Epic | 12 x 8 | 7.0s | 9m | 5.0m | 13.7 | Places a coil for 8s that zaps the nearest 3 infected each second |
@@ -120,7 +121,7 @@ Close range, high risk.
 | Weapon | Rarity | Cure | Cooldown | Range | Contact | Cure/s per target | What it does |
 |---|---|---|---|---|---|---|---|
 | Healer's Lancet | Common | 5 | 0.55s | 2.8m | 0.8m | 9.1 | Very fast jab at the closest infected |
-| Herb Spade | Common | 11 | 1.4s | 3.2m | 2.4m | 7.9 | Wide sweep with a strong push |
+| Herb Spade | Common | 14 | 1.3s | 3m | 2.0m | 10.8 | Wide sweep with a strong push |
 | Mercy Hammer | Rare | 24 | 2.3s | 3.5m | 3.5m | 10.4 | Slams the ground and cures everyone around you |
 | Spear of Relief | Epic | 18 | 1.3s | 5.5m | 0.9m | 13.8 | Long thrust through everyone in a line |
 | Saint's Sabre | Legendary | 19 | 0.95s | 4.0m | 3.0m | 20.0 | Full circle slash; each cure makes the next slash 10% wider (max 50%) |
@@ -150,16 +151,16 @@ Bought in the relic shop and kept for the run. Weapons are never sold there. Cro
 | Running Boots | Common | +6% move speed | 5 |
 | Plague Mask | Common | -7% infection taken | 5 |
 | Herbal Diet | Common | +25% infection recovery | 5 |
-| Throwing Glove | Common | +8% range | 5 |
-| Wide-Neck Flask | Common | +8% contact area | 5 |
+| Throwing Glove | Common | +6% range | 5 |
+| Wide-Neck Flask | Common | +6% contact area | 5 |
 | Quick Buckle | Common | +6% attack speed | 5 |
 | Doctor's Notes | Common | +7% cure power | 5 |
-| Lodestone | Common | +0.8m pickup radius | 4 |
+| Lodestone | Common | +25% pickup radius | 4 |
 | Merchant's Ledger | Common | +8% coins earned | 5 |
-| Rabbit's Foot | Common | +6 luck | 5 |
+| Rabbit's Foot | Common | +10% luck | 5 |
 | Strong Constitution | Rare | +1 max heart | 4 |
 | Quarantine Signs | Rare | Villagers are infected 10% slower | 4 |
-| Lucky Horseshoe | Rare | +6% miracle chance | 4 |
+| Lucky Horseshoe | Rare | +40% miracle chance | 4 |
 | Second Opinion | Rare | +15% cure power against Heavy types and bosses | 3 |
 | Loaded Saddlebag | Rare | The shop shows 1 extra relic | 2 |
 | Barber's Pole | Rare | Touch weapons gain +0.6m range | 3 |
@@ -167,7 +168,7 @@ Bought in the relic shop and kept for the run. Weapons are never sold there. Cro
 | Town Crier | Rare | Fleeing villagers run towards you from 12m away | 1 |
 | Plague Doctor's Beak | Epic | -20% infection taken, +10% cure power | 2 |
 | Copper Wiring | Epic | All chains and bounces jump 1 more time | 2 |
-| Growth Serum | Epic | +20% contact area, -5% attack speed | 2 |
+| Growth Serum | Epic | +15% contact area, -5% attack speed | 2 |
 | Field Hospital | Epic | Standing still for 1s creates a 4m zone where villagers cannot be infected | 1 |
 | Borrowed Time | Epic | Each cure cuts 0.1s from all current weapon cooldowns | 1 |
 | Silver Tongue | Epic | Rerolls cost half | 1 |
@@ -187,23 +188,23 @@ Free, one per wave.
 | Swift Feet | Common | +8% move speed |
 | Thick Skin | Common | -10% infection taken |
 | Deep Breaths | Common | +40% infection recovery |
-| Pocket Change | Common | +12% coins earned |
-| Hidden Stash | Common | Gain 30 coins |
-| Sticky Fingers | Common | +1m pickup radius |
+| Pocket Change | Common | +10% coins earned |
+| Hidden Stash | Common | Gain 25 coins |
+| Sticky Fingers | Common | +30% pickup radius |
 | Steady Hands | Common | +8% cure power |
-| Keen Eyes | Common | +10% range |
-| Alchemist | Rare | +18% contact area |
-| Bounty Hunter | Rare | +1 coin per villager cured |
+| Keen Eyes | Common | +8% range |
+| Alchemist | Rare | +12% contact area |
+| Bounty Hunter | Rare | +1 coin per villager cured (max 3) |
 | Juggler | Rare | +14% attack speed |
 | Herd Immunity | Rare | Villagers are infected 15% slower |
-| Four-Leaf Clover | Rare | +15 luck |
+| Four-Leaf Clover | Rare | +20% luck |
 | Bedside Manner | Rare | Cured villagers run faster for 5s |
 | Field Medic | Rare | Heal 1 heart at the end of every 3rd wave |
 | Second Heart | Epic | +1 max heart and fully heal |
 | Chain Reaction | Epic | Cured villagers release a 2.5m cure burst for 8 cure |
 | Vaccine | Epic | Cured villagers stay immune for 12s |
 | Sluggish Strain | Epic | Infected move 12% slower |
-| Midas Touch | Epic | +30% coins earned |
+| Midas Touch | Epic | +20% coins earned |
 | Specialist | Epic | Your most-carried family gains +25% cure power |
 | Overdose | Legendary | Miracle cures splash 4m around the target |
 | Guardian Angel | Legendary | Ignore the first heart lost each wave |
@@ -224,7 +225,7 @@ Dropped by cured villagers and crates. They activate on touch, so there is nothi
 | Medicine Rain | Cures every infected on screen for 15 |
 | Heart | Restores 1 heart |
 
-**Drops:** each cured villager has a 35% chance to drop something (Heavy types 65%, elites always). A drop is coins 55%, a powerup 38%, or a heart 7%. A crate lands about every 14s, at most 2 at a time, and gives coins plus one powerup.
+**Drops:** each cured villager has a 12% chance to drop something, multiplied by luck / 20 (Heavy types 32%, elites always). A drop is coins 55%, a powerup 38%, or a heart 7%. A crate lands about every 20s, at most 2 at a time, and gives coins plus one powerup.
 
 
 ## Synergies
@@ -330,7 +331,7 @@ One new character unlocks each time you clear wave 20, in this order. Father Eli
 - Knuckles Malone is only offered Touch weapons.
 - Until stage 4 adds the 13 missing weapons, 15 characters start with a stand-in from the same family and rarity. Each one switches to its real weapon by itself once that weapon exists.
 
-Resist lowers the infection you take. Luck raises the odds of better rarities and drops.
+Resist lowers the infection you take. Luck is added to the base of 20 and raises the odds of better rarities and drops.
 
 Several models are Native American characters. Their kits are based on role and playstyle; please review their names and outfits with care before release.
 
@@ -340,10 +341,10 @@ Several models are Native American characters. Their kits are based on role and 
 
 | Source | Coins |
 |---|---|
-| Each cure | 2 to 5 for the first 4 types, more for later ones; up to x1.5 in a combo; elites pay double |
-| Each healthy villager at the end | 2 |
-| Clearing the wave | 10 + 4 per wave number |
-| Village health bonus | up to 15 + 3 per wave number |
+| Each cure | 1, or 3 for a Brute, more for later ones; up to x1.5 in a combo; elites pay double |
+| Each healthy villager at the end | 1 |
+| Clearing the wave | 8 + 2 per wave number |
+| Village health bonus | up to 5 + 1 per wave number |
 | Curing a boss | 60, 100, 150, then the win |
 
 **Shop rules**
@@ -352,15 +353,16 @@ Several models are Native American characters. Their kits are based on role and 
 - **Relic shop:** 5 random relics, on the next screen.
 - The first reroll costs 5 coins plus the wave number, then +3 each time. Weapons and relics reroll separately.
 - Selling a weapon returns half its price.
-- Prices rise 5% per wave.
+- Prices rise 7% per wave.
+- The aim is to afford 1 to 3 of the 8 items on offer each wave, so every purchase is a choice.
 
 | Rarity | Base price | Waves 1-4 | Waves 5-9 | Waves 10-14 | Waves 15-20 |
 |---|---|---|---|---|---|
-| Common | 20 | 75% | 55% | 38% | 25% |
-| Rare | 40 | 23% | 32% | 35% | 33% |
-| Epic | 75 | 2% | 11% | 20% | 26% |
-| Legendary | 130 | 0% | 2% | 6% | 13% |
-| Mythic | 220 | 0% | 0% | 1% | 3% |
+| Common | 25 | 75% | 55% | 38% | 25% |
+| Rare | 50 | 23% | 32% | 35% | 33% |
+| Epic | 95 | 2% | 11% | 20% | 26% |
+| Legendary | 170 | 0% | 2% | 6% | 13% |
+| Mythic | 300 | 0% | 0% | 1% | 3% |
 
 ## Infected types
 
@@ -370,22 +372,22 @@ Speed and reach are compared with a Shambler. Resistance is the wave 1 value and
 
 | Type | From wave | Resistance | Speed | Reach | Coins | Max at once | Role |
 |---|---|---|---|---|---|---|---|
-| Shambler | 1 | 10 | x1.00 | x1.00 | 3 | No limit | Basic |
-| Runner | 2 | 8 | x1.35 | x0.85 | 5 | No limit | Fast |
-| Crawler | 3 | 6 | x0.70 | x0.80 | 4 | No limit | Ambusher |
-| Brute | 4 | 30 | x0.80 | x1.50 | 8 | 4 | Heavy |
-| Spitter | 6 | 12 | x0.90 | x0.90 | 6 | 4 | Ranged |
-| Screamer | 7 | 14 | x1.00 | x1.00 | 7 | 2 | Support |
-| Shieldbearer | 8 | 20 | x0.85 | x1.00 | 7 | 3 | Heavy |
-| Leaper | 9 | 12 | x1.10 | x0.90 | 7 | 3 | Fast |
-| Spreader | 11 | 18 | x0.95 | x1.00 | 8 | 3 | Zone |
-| Bloater | 12 | 26 | x0.70 | x1.20 | 8 | 3 | Heavy |
-| Mender | 13 | 16 | x0.95 | x0.80 | 10 | 2 | Support |
-| Stalker | 14 | 14 | x1.15 | x0.90 | 9 | 3 | Ambusher |
-| Relapser | 16 | 16 | x1.00 | x1.00 | 8 | 4 | Trick |
-| Hexer | 17 | 22 | x0.80 | x0.90 | 11 | 2 | Support |
-| Herder | 18 | 24 | x0.90 | x1.00 | 12 | 1 | Support |
-| Colossus | 19 | 90 | x0.60 | x2.00 | 20 | 1 | Heavy |
+| Shambler | 1 | 30 | x1.00 | x1.00 | 1 | No limit | Basic |
+| Runner | 2 | 22 | x1.35 | x0.85 | 1 | No limit | Fast |
+| Crawler | 3 | 18 | x0.70 | x0.80 | 1 | No limit | Ambusher |
+| Brute | 4 | 90 | x0.80 | x1.50 | 3 | 4 | Heavy |
+| Spitter | 6 | 36 | x0.90 | x0.90 | 6 | 4 | Ranged |
+| Screamer | 7 | 42 | x1.00 | x1.00 | 7 | 2 | Support |
+| Shieldbearer | 8 | 60 | x0.85 | x1.00 | 7 | 3 | Heavy |
+| Leaper | 9 | 36 | x1.10 | x0.90 | 7 | 3 | Fast |
+| Spreader | 11 | 54 | x0.95 | x1.00 | 8 | 3 | Zone |
+| Bloater | 12 | 78 | x0.70 | x1.20 | 8 | 3 | Heavy |
+| Mender | 13 | 48 | x0.95 | x0.80 | 10 | 2 | Support |
+| Stalker | 14 | 42 | x1.15 | x0.90 | 9 | 3 | Ambusher |
+| Relapser | 16 | 48 | x1.00 | x1.00 | 8 | 4 | Trick |
+| Hexer | 17 | 66 | x0.80 | x0.90 | 11 | 2 | Support |
+| Herder | 18 | 72 | x0.90 | x1.00 | 12 | 1 | Support |
+| Colossus | 19 | 270 | x0.60 | x2.00 | 20 | 1 | Heavy |
 
 | Type | What it does | How to deal with it | How to recognise it |
 |---|---|---|---|
@@ -442,26 +444,26 @@ Patient zeros still cannot be cured, and weapons ignore them. From wave 6, each 
 
 | Wave | Length | Villagers | Patient zeros | Shambler resistance | New |
 |---|---|---|---|---|---|
-| 1 | 45s | 12 | 1 | 10 | Shambler |
-| 2 | 50s | 14 | 1 | 11 | Runner |
-| 3 | 55s | 16 | 1 | 12 | Crawler |
-| 4 | 60s | 18 | 2 | 14 | Brute |
-| 5 | 65s | 20 | 2 | 15 | Boss 1: The Butcher |
-| 6 | 70s | 22 | 2 | 16 | Spitter |
-| 7 | 75s | 24 | 3 | 17 | Screamer |
-| 8 | 80s | 26 | 3 | 18 | Shieldbearer |
-| 9 | 85s | 28 | 3 | 20 | Leaper |
-| 10 | 90s | 30 | 4 | 21 | Boss 2: The Twins |
-| 11 | 90s | 32 | 4 | 22 | Spreader |
-| 12 | 90s | 32 | 4 | 23 | Bloater |
-| 13 | 90s | 32 | 5 | 24 | Mender |
-| 14 | 90s | 32 | 5 | 26 | Stalker |
-| 15 | 90s | 32 | 5 | 27 | Boss 3: The Preacher |
-| 16 | 90s | 32 | 5 | 28 | Relapser |
-| 17 | 90s | 32 | 5 | 29 | Hexer |
-| 18 | 90s | 32 | 5 | 30 | Herder |
-| 19 | 90s | 32 | 5 | 32 | Colossus |
-| 20 | 90s | 32 | 5 | 33 | Final boss: The First Infected |
+| 1 | 45s | 16 | 1 | 30 | Shambler |
+| 2 | 50s | 18 | 1 | 33 | Runner |
+| 3 | 55s | 20 | 1 | 35 | Crawler |
+| 4 | 60s | 22 | 1 | 38 | Brute |
+| 5 | 65s | 24 | 2 | 41 | Boss 1: The Butcher |
+| 6 | 70s | 26 | 2 | 44 | Spitter |
+| 7 | 75s | 28 | 2 | 46 | Screamer |
+| 8 | 80s | 30 | 2 | 49 | Shieldbearer |
+| 9 | 85s | 32 | 3 | 52 | Leaper |
+| 10 | 90s | 34 | 3 | 54 | Boss 2: The Twins |
+| 11 | 90s | 36 | 3 | 57 | Spreader |
+| 12 | 90s | 38 | 3 | 60 | Bloater |
+| 13 | 90s | 38 | 4 | 62 | Mender |
+| 14 | 90s | 38 | 4 | 65 | Stalker |
+| 15 | 90s | 38 | 4 | 68 | Boss 3: The Preacher |
+| 16 | 90s | 38 | 4 | 70 | Relapser |
+| 17 | 90s | 38 | 5 | 73 | Hexer |
+| 18 | 90s | 38 | 5 | 76 | Herder |
+| 19 | 90s | 38 | 5 | 79 | Colossus |
+| 20 | 90s | 38 | 5 | 81 | Final boss: The First Infected |
 
 ### What each wave is made of
 
@@ -510,20 +512,21 @@ Bosses can be slowed but not stopped, rooted or pushed.
 | Stat | Base | Limit | Meaning |
 |---|---|---|---|
 | Hearts | 3 | 1 to 12 | Lost when your infection bar fills |
-| Move speed | 7.0 | 2 to 12 | Metres per second |
-| Cure power | 0% | -50% to +400% | Added to every hit |
-| Attack speed | 0% | -50% to +200% | Cooldown is divided by 1 + attack speed |
-| Range | 0% | -50% to +100% | How far weapons reach |
-| Contact area | 0% | -50% to +150% | Changes the contact radius |
-| Resist | 0% | -50% to 75% | Less infection taken |
+| Move speed | 7.0 | 2 to 16 | Metres per second |
+| Cure power | 100 | 50 to 500 | Multiplies every hit |
+| Attack speed | 100 | 50 to 300 | At 200, weapons fire twice as often |
+| Range | 100 | 50 to 170 | How far weapons reach |
+| Contact area | 100 | 50 to 200 | Changes the contact radius |
+| Infection taken | 100 | 15 to 500 | Lower is better |
 | Recovery | 12% per second | none | How fast your infection bar drains when safe |
-| Luck | 0 | 0 to 100 | Each point multiplies the chance of Epic or better by 1.01 |
-| Miracle chance | 3% | 60% | Chance of double cure |
+| Luck | 20 | 1 to 100 | The chance of Epic or better, and of drops, is multiplied by luck / 20 |
+| Miracle chance | 5% | 60% | Chance of double cure |
 | Pickup radius | 1.6m | 10m | Collects coins and powerups |
-| Coins | 100% | 300% | Coin multiplier |
+| Coin gain | 100 | 1000 | Coin multiplier |
 
-- Bonuses of the same stat add together, then apply once. Example: +10% and +15% cure power make +25%.
-- A hit is: weapon cure x rarity step x (1 + cure power) x 2 if it is a miracle.
+- Every percentage multiplies the current value, so bonuses build on each other. Example: luck 20 with +10% is 22, and another +10% makes 24.2.
+- Blessing cards and relics show the stat before and after.
+- A hit is: weapon cure x rarity step x cure power / 100 x 2 if it is a miracle.
 - Freshly cured villagers are immune for 1.5s.
 
 ## Controls
@@ -536,15 +539,26 @@ Bosses can be slowed but not stopped, rooted or pushed.
 
 Moving is the only thing you do during a wave, so mobile play works with one thumb.
 
+## Editing items in Unity
+
+Every weapon, relic, blessing and stat is its own asset in `Assets/_Prefabs/Resources/Items`. Select one to change its name, description, icon and numbers in the Inspector.
+
+- **Icons:** replace a picture in `Assets/_Prefabs/Icons`, or drag another sprite into the asset's Icon field.
+- **New item:** right-click in the matching folder, then Create > Poison Prison. Give it an Id no other item there uses. It is in the game straight away.
+- **Descriptions** are plain text, so update them when you change a number. The green before and after line updates by itself.
+- **Special effects** (for example Ambidexterity) are found by Id in code. Their text and price rarity can be edited, their behaviour cannot.
+
 ## Screens
 
 - **Main menu:** New Game shows how many of the 21 characters are unlocked and opens the character screen.
 - **Character select:** portrait grid, the 3D character standing in the village, stat bars, passive, starting weapon and best wave.
 - **In game:** hearts, infection bar, wave timer, outbreak bar, coins, minimap, and 5 weapon slots with rarity-coloured frames and cooldown rings. Active synergies show as small icons beside the slots.
+- **Icons:** every weapon, relic, blessing and stat has its own picture. The current ones are placeholders with initials.
+- **Tooltips:** weapons and stats show only their picture. Hovering for about a third of a second shows the name, and for weapons also the rarity, description and numbers. Holding a finger on it does the same.
 - **After each wave:** 3 free blessings to choose from, 3 weapons for sale, and your 5 weapons with Combine and Sell. An offer that would combine or complete a synergy is pointed out.
 - **Relic shop:** 5 relics, your weapons, relics and blessings owned, all stats, and family progress.
 - **Item book:** every weapon, relic and synergy found so far.
-- **Victory:** run summary and the newly unlocked character.
+- **Game over and victory:** three panels with the run's results, final stats, and the weapons, relics and blessings carried. Victory also names the newly unlocked character.
 
 **Rarity colours:** Common grey, Rare blue, Epic purple, Legendary gold, Mythic red.
 

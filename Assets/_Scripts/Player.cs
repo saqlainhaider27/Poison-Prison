@@ -130,11 +130,6 @@ public class Player : Singleton<Player>, IInfectable {
         OnHealthChanged?.Invoke();
     }
 
-    public void SyncMaxHealth(int gained) {
-        Health = Mathf.Clamp(Health + Mathf.Max(0, gained), 0, MaxHealth);
-        OnHealthChanged?.Invoke();
-    }
-
     public void ResetForNewWave() {
         InfectionProgress = 0f;
         _angelUsed = false;

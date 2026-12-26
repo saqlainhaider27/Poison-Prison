@@ -77,36 +77,67 @@ public class SageWeapon : Weapon {
 }
 
 public class LanternWeapon : Weapon {
-    private const float DEGREES_PER_SECOND = 170f;
+    private const float FLY_SPEED = 9f;
+    private const float RETURN_SPEED = 12f;
+    private const float FLY_HEIGHT = 1.5f;
+    // Keeps going after a target that steps just outside its range.
+    private const float LEASH = 1.3f;
+
+    private static readonly List<LanternWeapon> Lanterns = new List<LanternWeapon>();
 
     private readonly Dictionary<Infected, float> _nextHit = new Dictionary<Infected, float>();
     private Renderer _ring;
+    private Infected _target;
+    private Vector3 _point;
+    private bool _visible = true;
 
     protected override GameObject CreateModel() => Spawn(GameFX.Library != null ? GameFX.Library.LanternModel : null, 1.5f);
 
     protected override void OnEquipped() {
         Color c = Def.Color;
         _ring = CreateGroundRing("LanternRing", new Color(c.r, c.g, c.b, 0.8f), 0.3f, 0f);
+        _point = Home;
+        Lanterns.Add(this);
     }
 
-    private Vector3 OrbitPoint {
-        get {
-            float angle = (Time.time * DEGREES_PER_SECOND + 360f / Copies * CopyIndex) * Mathf.Deg2Rad;
-            return Owner.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * Range;
-        }
-    }
+    private Vector3 Home => new Vector3(CarryPoint.x, Owner.position.y, CarryPoint.z);
 
-    // Always touching the ground it passes over; each infected can be hit once per cooldown.
+    // Cures everyone it hovers over; each infected can be hit once per cooldown.
     protected override bool TryFire() => false;
 
     protected override void OnAnimate(float dt) {
-        Vector3 point = OrbitPoint;
-        PlaceRing(_ring, point, Contact);
+        bool hunting = GameManager.IsPlaying && dt > 0f;
+        if (hunting) PickTarget();
+        else _target = null;
+
+        Vector3 goal = _target != null ? _target.transform.position : Home;
+        _point = Vector3.MoveTowards(_point, goal, (_target != null ? FLY_SPEED : RETURN_SPEED) * dt);
+        // Never left behind when the player is moved to a new map.
+        if (Cures.FlatSqrDistance(_point, Owner.position) > 40f * 40f) _point = Home;
+
+        _ring.gameObject.SetActive(_visible && _target != null);
+        PlaceRing(_ring, _point, Contact);
         if (Model != null) {
-            Model.SetPositionAndRotation(point + Vector3.up * 0.9f, Quaternion.Euler(0f, Time.time * 90f, 8f * Mathf.Sin(Time.time * 5f)));
+            float bob = Mathf.Sin(Time.time * 3f + CopyIndex) * 0.1f;
+            Model.SetPositionAndRotation(_point + Vector3.up * (FLY_HEIGHT + bob), Quaternion.Euler(0f, Time.time * 90f, 8f * Mathf.Sin(Time.time * 5f)));
         }
-        if (dt <= 0f || !GameManager.IsPlaying) return;
-        foreach (Infected inf in Cures.Within(point, Contact)) {
+        if (hunting && _target != null) CureBelow();
+    }
+
+    private void PickTarget() {
+        float leash = Range * LEASH;
+        if (_target != null && !_target.IsCured && Cures.FlatSqrDistance(_target.transform.position, Owner.position) <= leash * leash) return;
+        // Several lanterns spread out when they can.
+        var taken = new List<Infected>();
+        foreach (LanternWeapon other in Lanterns) {
+            if (other != this && other._target != null) taken.Add(other._target);
+        }
+        _target = Cures.Nearest(Owner.position, Range, false, taken);
+        if (_target == null) _target = Cures.Nearest(Owner.position, Range);
+    }
+
+    private void CureBelow() {
+        foreach (Infected inf in Cures.Within(_point, Contact)) {
             if (_nextHit.TryGetValue(inf, out float next) && Time.time < next) continue;
             if (_nextHit.Count > 40) _nextHit.Clear();
             _nextHit[inf] = RepeatsForFree() ? 0f : Time.time + Interval;
@@ -118,10 +149,12 @@ public class LanternWeapon : Weapon {
 
     public override void SetVisible(bool on) {
         base.SetVisible(on);
-        if (_ring != null) _ring.gameObject.SetActive(on);
+        _visible = on;
+        if (!on && _ring != null) _ring.gameObject.SetActive(false);
     }
 
     public override void Dispose() {
+        Lanterns.Remove(this);
         base.Dispose();
         DestroyRing(_ring);
     }
