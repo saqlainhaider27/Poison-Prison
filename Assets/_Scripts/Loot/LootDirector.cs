@@ -5,6 +5,8 @@ public class LootDirector : MonoBehaviour {
     [SerializeField] private float _crateInterval = 14f;
     [SerializeField] private int _maxCratesOnMap = 2;
 
+    private const float DROPS_PER_LUCK = 0.005f;
+
     private float _nextCrate;
 
     private void OnEnable() {
@@ -39,19 +41,17 @@ public class LootDirector : MonoBehaviour {
     }
 
     private void HandleVillagerCured(Vector3 position, bool fromChain, InfectedVariant variant) {
-        float chance = PlayerStats.Instance.Get(StatType.LootChance) * (fromChain ? 0.5f : 1f);
+        float chance = (PlayerStats.Instance.Get(StatType.LootChance) + PlayerStats.Instance.Get(StatType.Luck) * DROPS_PER_LUCK) * (fromChain ? 0.5f : 1f);
         if (variant == InfectedVariant.Brute) chance += 0.3f;
         if (Random.value < chance) {
-            Pickup.Pop(RollDrop(), position);
+            DropLoot(position);
         }
     }
 
-    private PickupKind RollDrop() {
+    private static void DropLoot(Vector3 position) {
         float r = Random.value;
-        if (r < 0.45f) return PickupKind.Potion;
-        if (r < 0.75f) return PickupKind.RandomBuff;
-        if (r < 0.93f) return PickupKind.Consumable;
-        return PickupKind.Heart;
+        if (r < 0.55f) Pickup.BurstCoins(position, Random.Range(3, 7));
+        else Pickup.Pop(r < 0.93f ? PickupKind.RandomBuff : PickupKind.Heart, position);
     }
 
     private void SpawnCrate() {

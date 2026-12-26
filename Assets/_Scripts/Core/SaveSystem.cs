@@ -8,7 +8,7 @@ using UnityEngine;
 public static class SaveSystem {
     private const string AES_KEY = "yKYSipb65v9jRj+eY/gvWuDRCJUzlMQ1AvqXtnBWzMk=";
     private const string AES_IV = "+YYMCilx3fTFeYEjj1ZjcQ==";
-    private const int VERSION = 1;
+    private const int VERSION = 3;
 
     public class RunSnapshot {
         public int Wave = 1;
@@ -17,9 +17,11 @@ public static class SaveSystem {
         public int Health;
         public int Cured;
         public int BestCombo;
-        public int[] Inventory = new int[0];
-        public string[] UpgradeIds = new string[0];
-        public int[] UpgradeLevels = new int[0];
+        public string[] Weapons = new string[0];
+        public string[] RelicIds = new string[0];
+        public int[] RelicCounts = new int[0];
+        public string[] ShopRelics = new string[0];
+        public bool ReviveUsed;
         public string[] BuffIds = new string[0];
         public int[] BuffStacks = new int[0];
         public string SavedAt = "";
@@ -33,6 +35,7 @@ public static class SaveSystem {
         public int TotalCoins;
         public int RunsPlayed;
         public int BestCombo;
+        public int RunsWon;
     }
 
     private static SaveFile _file;
@@ -62,6 +65,10 @@ public static class SaveSystem {
             if (!Has("meta.version")) {
                 Set("meta.version", VERSION);
                 Flush();
+            } else if (Get("meta.version", VERSION) < VERSION) {
+                // Unfinished runs from an older version cannot be continued. Records stay.
+                Set("meta.version", VERSION);
+                ClearRun();
             }
         } catch (Exception e) {
             Debug.LogWarning("Save system unavailable: " + e.Message);
@@ -123,9 +130,11 @@ public static class SaveSystem {
             Health = Get("run.health", 0),
             Cured = Get("run.cured", 0),
             BestCombo = Get("run.bestCombo", 0),
-            Inventory = Get("run.inventory", new int[0]),
-            UpgradeIds = Get("run.upgradeIds", new string[0]),
-            UpgradeLevels = Get("run.upgradeLevels", new int[0]),
+            Weapons = Get("run.weapons", new string[0]),
+            RelicIds = Get("run.relicIds", new string[0]),
+            RelicCounts = Get("run.relicCounts", new int[0]),
+            ShopRelics = Get("run.shopRelics", new string[0]),
+            ReviveUsed = Get("run.reviveUsed", false),
             BuffIds = Get("run.buffIds", new string[0]),
             BuffStacks = Get("run.buffStacks", new int[0]),
             SavedAt = Get("run.savedAt", ""),
@@ -143,9 +152,11 @@ public static class SaveSystem {
         Set("run.health", s.Health);
         Set("run.cured", s.Cured);
         Set("run.bestCombo", s.BestCombo);
-        Set("run.inventory", s.Inventory ?? new int[0]);
-        Set("run.upgradeIds", s.UpgradeIds ?? new string[0]);
-        Set("run.upgradeLevels", s.UpgradeLevels ?? new int[0]);
+        Set("run.weapons", s.Weapons ?? new string[0]);
+        Set("run.relicIds", s.RelicIds ?? new string[0]);
+        Set("run.relicCounts", s.RelicCounts ?? new int[0]);
+        Set("run.shopRelics", s.ShopRelics ?? new string[0]);
+        Set("run.reviveUsed", s.ReviveUsed);
         Set("run.buffIds", s.BuffIds ?? new string[0]);
         Set("run.buffStacks", s.BuffStacks ?? new int[0]);
         Set("run.savedAt", DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
@@ -156,7 +167,7 @@ public static class SaveSystem {
 
     public static void ClearRun() {
         foreach (string k in new[] { "run.active", "run.wave", "run.coins", "run.totalEarned", "run.health", "run.cured", "run.bestCombo",
-                     "run.inventory", "run.upgradeIds", "run.upgradeLevels", "run.buffIds", "run.buffStacks", "run.savedAt", "run.inShop", "run.result" }) {
+                     "run.inventory", "run.weapons", "run.upgradeIds", "run.upgradeLevels", "run.relicIds", "run.relicCounts", "run.shopRelics", "run.reviveUsed", "run.buffIds", "run.buffStacks", "run.savedAt", "run.inShop", "run.result" }) {
             Delete(k);
         }
         Flush();
@@ -169,16 +180,18 @@ public static class SaveSystem {
             TotalCoins = Get("stats.totalCoins", 0),
             RunsPlayed = Get("stats.runs", 0),
             BestCombo = Get("stats.bestCombo", 0),
+            RunsWon = Get("stats.runsWon", 0),
         };
     }
 
-    public static bool RecordRunEnd(int wavesSurvived, int cured, int coins, int bestCombo) {
+    public static bool RecordRunEnd(int wavesSurvived, int cured, int coins, int bestCombo, bool won) {
         Records r = GetRecords();
         bool newBest = wavesSurvived > r.BestWave;
         Set("stats.bestWave", Mathf.Max(r.BestWave, wavesSurvived));
         Set("stats.totalCured", r.TotalCured + Mathf.Max(0, cured));
         Set("stats.totalCoins", r.TotalCoins + Mathf.Max(0, coins));
         Set("stats.runs", r.RunsPlayed + 1);
+        if (won) Set("stats.runsWon", r.RunsWon + 1);
         Set("stats.bestCombo", Mathf.Max(r.BestCombo, bestCombo));
         ClearRun();
         return newBest;

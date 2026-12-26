@@ -34,13 +34,13 @@ public class MainMenu : MonoBehaviour {
     private Vector3 _orbitCenter;
     private float _orbitAngle;
     private bool _leaving;
+    private bool _shown;
 
     private GameManager _gm;
 
     private void Start() {
         _gm = GameManager.Instance;
         _gm.OnStateChanged += HandleState;
-        if (_gm.State == GameState.Menu) Show();
     }
 
     private void OnDestroy() {
@@ -49,10 +49,15 @@ public class MainMenu : MonoBehaviour {
     }
 
     private void HandleState(GameState state) {
-        if (state == GameState.Menu && _root == null) Show();
+        if (state != GameState.Menu || _shown) return;
+        Prepare();
+        _shown = true;
+        PlayIntro();
     }
 
-    private void Show() {
+    // Builds the menu and its camera without starting the intro, so it can happen while the screen is still black.
+    public void Prepare() {
+        if (_root != null) return;
         EnsureEventSystem();
         Tweens.Init();
         _canvas = CreateCanvas("MainMenuUI", 70);
@@ -60,11 +65,10 @@ public class MainMenu : MonoBehaviour {
         _root = NewRect("Menu", _canvas.transform).Stretch();
         Build();
         SetupCamera();
-        PlayIntro();
     }
 
     private void Update() {
-        if (_root == null || _leaving) return;
+        if (!_shown || _root == null || _leaving) return;
         if (_confirm != null && _confirm.gameObject.activeSelf) {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) CloseConfirm();
             return;
@@ -189,7 +193,7 @@ public class MainMenu : MonoBehaviour {
 
         string body = r.RunsPlayed == 0
             ? "No runs yet.\nSurvive as many waves as you can!"
-            : $"Best wave survived  <b>{r.BestWave}</b>\nVillagers cured  <b>{r.TotalCured}</b>\nBest cure combo  <b>x{r.BestCombo}</b>\nRuns played  <b>{r.RunsPlayed}</b>";
+            : $"Best wave survived  <b>{r.BestWave}</b>\nVillagers cured  <b>{r.TotalCured}</b>\nBest cure combo  <b>x{r.BestCombo}</b>\nRuns won  <b>{r.RunsWon} of {r.RunsPlayed}</b>";
         Text t = CreateLabel("Body", card.transform, body, 26, TextAnchor.MiddleCenter, Cream);
         t.supportRichText = true;
         t.lineSpacing = 1.15f;
@@ -356,6 +360,7 @@ public class MainMenu : MonoBehaviour {
             }).SetUpdate(true);
             if (_canvas != null) Destroy(_canvas.gameObject);
             _root = null;
+            _shown = false;
             _leaving = false;
         });
     }

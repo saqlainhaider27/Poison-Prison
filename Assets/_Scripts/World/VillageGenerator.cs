@@ -43,6 +43,15 @@ public class VillageGenerator : MonoBehaviour {
     public float CurrentHalfSize => _half;
     public Vector3 PlayerSpawn { get; private set; }
 
+    public struct PointOfInterest {
+        public Vector3 Position;
+        public Vector3 LookAt;
+    }
+
+    private readonly List<PointOfInterest> _points = new List<PointOfInterest>();
+    // Spots beside houses, stalls and benches that villagers stroll to.
+    public IReadOnlyList<PointOfInterest> PointsOfInterest => _points;
+
     private void Awake() {
         Instance = this;
     }
@@ -92,6 +101,7 @@ public class VillageGenerator : MonoBehaviour {
 
         if (bakeNavMesh) {
             BakeNavMesh();
+            FindPointsOfInterest(buildings, props);
         }
     }
 
@@ -123,6 +133,26 @@ public class VillageGenerator : MonoBehaviour {
         NavMeshSurface surface = ConfigureSurface();
         Physics.SyncTransforms();
         surface.BuildNavMesh();
+    }
+
+    private void FindPointsOfInterest(params Transform[] groups) {
+        _points.Clear();
+        foreach (Transform group in groups) {
+            foreach (Transform child in group) {
+                if (!child.gameObject.activeSelf) continue;
+                Bounds b = WorldBounds(child.gameObject);
+                Vector3 centre = new Vector3(b.center.x, transform.position.y, b.center.z);
+                float reach = Mathf.Max(b.extents.x, b.extents.z) + 0.9f;
+                float start = Range(0f, 360f);
+                for (int i = 0; i < 4; i++) {
+                    Vector3 p = centre + Quaternion.Euler(0f, start + i * 90f, 0f) * Vector3.forward * reach;
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 1f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                    if (Mathf.Abs(hit.position.y - transform.position.y) > 0.35f) continue;
+                    _points.Add(new PointOfInterest { Position = hit.position, LookAt = centre });
+                    break;
+                }
+            }
+        }
     }
 
     private StreetPattern PickPattern() {

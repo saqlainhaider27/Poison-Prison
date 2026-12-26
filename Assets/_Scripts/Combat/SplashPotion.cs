@@ -1,5 +1,4 @@
 using DG.Tweening;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class SplashPotion : MonoBehaviour {
@@ -9,8 +8,10 @@ public class SplashPotion : MonoBehaviour {
     private float _elapsed;
     private float _radius;
     private float _arcHeight;
+    private float _cure;
+    private Renderer _landingRing;
 
-    public static SplashPotion Throw(Vector3 from, Vector3 to, float radius) {
+    public static SplashPotion Throw(Vector3 from, Vector3 to, float radius, float cure) {
         GameObject go;
         GameFX lib = GameFX.Library;
         if (lib != null && lib.PotionProjectile != null) {
@@ -33,9 +34,29 @@ public class SplashPotion : MonoBehaviour {
         potion._duration = Mathf.Clamp(distance / 18f, 0.25f, 0.9f);
         potion._arcHeight = Mathf.Clamp(distance * 0.25f, 1f, 4f);
         potion._radius = radius;
+        potion._cure = cure;
+        potion.ShowLanding();
         go.transform.position = from;
         Infected.WarnPotion(to, radius);
         return potion;
+    }
+
+    private void ShowLanding() {
+        GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disc.name = "PotionLanding";
+        Destroy(disc.GetComponent<Collider>());
+        disc.transform.position = _end + Vector3.up * 0.07f;
+        disc.transform.localScale = new Vector3(_radius * 2f, 0.01f, _radius * 2f);
+        _landingRing = disc.GetComponent<Renderer>();
+        if (!FXMaterials.Ring(_landingRing, new Color(1f, 0.58f, 0.2f, 0.7f), 0.08f, 14f, 0.25f, 0.05f, 0.35f, 0.4f)) {
+            VisualUtil.SetColor(disc, new Color(1f, 0.58f, 0.2f, 0.2f), 0f, transparent: true);
+        }
+    }
+
+    private void OnDestroy() {
+        if (_landingRing == null) return;
+        Destroy(_landingRing.sharedMaterial);
+        Destroy(_landingRing.gameObject);
     }
 
     private void Update() {
@@ -47,7 +68,7 @@ public class SplashPotion : MonoBehaviour {
         transform.Rotate(720f * Time.deltaTime, 0f, 360f * Time.deltaTime);
 
         if (t >= 1f) {
-            Splash(_end, _radius, allowChain: true);
+            Splash();
             foreach (ParticleSystem ps in GetComponentsInChildren<ParticleSystem>()) {
                 ps.transform.SetParent(null, true);
                 ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
@@ -57,42 +78,12 @@ public class SplashPotion : MonoBehaviour {
         }
     }
 
-    public static int Splash(Vector3 center, float radius, bool allowChain) {
-        if (allowChain) SFX.Play(SFX.Splash, 0.8f);
-        SplashEffect.Spawn(center, radius, new Color(1f, 0.5f, 0.12f, 0.45f));
+    private void Splash() {
+        SFX.Play(SFX.Splash, 0.7f);
+        SplashEffect.Spawn(_end, _radius, new Color(1f, 0.5f, 0.12f, 0.45f));
         GameFX lib = GameFX.Library;
-        GameFX.Play(l => l.PotionSplash, center, lib != null ? Mathf.Max(0.5f, radius * lib.SplashScalePerMetre) : 1f);
-
-        var toCure = new List<Infected>();
-        float rSqr = radius * radius;
-        foreach (Infected inf in Infected.AllInfected) {
-            if (inf.IsCured) continue;
-            Vector3 d = inf.transform.position - center;
-            d.y = 0f;
-            if (d.sqrMagnitude <= rSqr) {
-                toCure.Add(inf);
-            }
-        }
-
-        var curedPositions = new List<Vector3>();
-        foreach (Infected inf in toCure) {
-            if (inf == null || inf.IsCured) continue;
-            Vector3 p = inf.transform.position;
-            if (inf.Cure(fromChain: !allowChain)) {
-                curedPositions.Add(p);
-            }
-        }
-        if (allowChain && curedPositions.Count >= 2) {
-            GameEvents.RaiseMultiCure(curedPositions.Count, center);
-        }
-
-        float chain = PlayerStats.Instance.Get(StatType.ChainCureRadius);
-        if (allowChain && chain > 0f) {
-            foreach (Vector3 p in curedPositions) {
-                Splash(p, chain, allowChain: false);
-            }
-        }
-        return curedPositions.Count;
+        GameFX.Play(l => l.PotionSplash, _end, lib != null ? Mathf.Max(0.5f, _radius * lib.SplashScalePerMetre) : 1f);
+        Cures.Area(_end, _radius, _cure);
     }
 }
 

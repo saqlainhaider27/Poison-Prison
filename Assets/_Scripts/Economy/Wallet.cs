@@ -27,6 +27,12 @@ public class Wallet {
         return amount;
     }
 
+    // Money back from selling: no coin bonus, and it does not count as earned.
+    public void Refund(int amount) {
+        Coins += Mathf.Max(0, amount);
+        OnCoinsChanged?.Invoke(Coins);
+    }
+
     public bool CanAfford(int cost) => Coins >= cost;
 
     public void Restore(int coins, int totalEarned) {

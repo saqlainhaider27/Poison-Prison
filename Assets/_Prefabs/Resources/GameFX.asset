@@ -20,6 +20,11 @@ MonoBehaviour:
   CratePickup: {fileID: 6090134821332046950, guid: 8ac8e74c2dbf313479a6bd94da019486, type: 3}
   PotionProjectile: {fileID: 5252396150359494838, guid: 9b1880faf6399e34183c26364bfd02e2, type: 3}
   PotionSplash: {fileID: 7641514918312959224, guid: 9b5a2adc0ceaabb4aa65f87a4843f750, type: 3}
+  PotionModel: {fileID: 7253514321692987900, guid: 83daf55a8b9282b46a59c7c03b20ec2f, type: 3}
+  RevolverModel: {fileID: 1902353365401686, guid: 4d5c869ec91d2c44c9a82dbee2a11e7a, type: 3}
+  LanternModel: {fileID: 1772909026193728, guid: 01f5951f173809043a11757448a75fdb, type: 3}
+  SpadeModel: {fileID: 1754550499850068, guid: eff7d264d440632418d1ca5b7993c448, type: 3}
+  SageSmoke: {fileID: 1165140210995080, guid: 2412ff0fd2861c24898a16434345f6e2, type: 3}
   CureBurst: {fileID: 4701077024229255798, guid: c7c6a9b5eb248db4e9bbde295cc6eb1e, type: 3}
   BruteWeakened: {fileID: 8364612224116688466, guid: d06ce6f285ca54047a0d7d50bcb71d56, type: 3}
   VillagerInfected: {fileID: 265930631636104387, guid: 3e11ac469b35c1c429b894cec4f3b2d9, type: 3}

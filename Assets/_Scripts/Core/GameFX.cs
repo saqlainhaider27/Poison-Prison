@@ -14,6 +14,13 @@ public class GameFX : ScriptableObject {
     public GameObject PotionProjectile;
     public GameObject PotionSplash;
 
+    [Header("Weapons")]
+    public GameObject PotionModel;
+    public GameObject RevolverModel;
+    public GameObject LanternModel;
+    public GameObject SpadeModel;
+    public GameObject SageSmoke;
+
     [Header("Infection")]
     public GameObject CureBurst;
     public GameObject BruteWeakened;

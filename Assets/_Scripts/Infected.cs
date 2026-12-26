@@ -5,30 +5,47 @@ public enum InfectedVariant {
     Normal,
     Runner,
     Brute,
+    Crawler,
 }
 
 public class Infected : Villager {
     public static readonly List<Infected> AllInfected = new List<Infected>();
 
     [Header("Senses")]
-    [SerializeField] private float _searchRadius = 14f;
     [SerializeField] private float _sightRadius = 16f;
     [SerializeField] private float _viewAngle = 140f;
     [SerializeField] private float _forgetPlayerAfter = 3f;
-    [SerializeField] private LayerMask _searchLayer;
     [Header("Infection")]
     [SerializeField] private float _infectRange = 2f;
     [SerializeField] private float _villagerInfectTime = 1f;
     [SerializeField] private float _playerInfectTime = 4f;
 
-    private static readonly Vector3 EYE_OFFSET = new Vector3(0f, 1.5f, 0f);
-    private const float WANDER_DELAY = 4f;
+
+    // Stops well inside its own reach; stopping at the edge left runners unable to touch a standing target.
+    private const float STOP_FRACTION = 0.8f;
+    private const float SMELL_RADIUS = 5f;
+    private const float HEAR_FLEEING_RADIUS = 8f;
+    private const float PREY_MEMORY = 3f;
+    private const float PROWL_SPEED = 1.35f;
+    private const float ZERO_PROWL_SPEED = 1.5f;
+    private const float TURNING_TIME = 2.2f;
+    private const float FLANK_WIDTH = 2.4f;
+    private const float BASE_RESISTANCE = 10f;
+    private const float ZERO_SLOW = 0.7f;
+    private const float ZERO_SLOW_TIME = 1f;
+    private const float PUSH_TIME = 0.2f;
 
     private float _lastSawPlayerTime = -100f;
     private Vector3 _lastKnownPlayerPos;
     private float _nextRepath;
-    private float _nextWander;
-    private IInfectable _currentTarget;
+    private float _prowlEnds;
+    private float _sniffUntil;
+    private bool _prowling;
+    private float _turningUntil;
+    private float _reactUntil;
+    private Vector3 _preyPos;
+    private float _preySeenTime = -100f;
+    private int _flankSide;
 
     private float _variantSpeed = 1f;
     private float _variantRange = 1f;
@@ -39,7 +56,8 @@ public class Infected : Villager {
 
     public bool IsChasingPlayer { get; private set; }
     public InfectedVariant Variant { get; private set; } = InfectedVariant.Normal;
-    public int CureHitsRemaining { get; private set; } = 1;
+    public float Resistance { get; private set; } = BASE_RESISTANCE;
+    public float MaxResistance { get; private set; } = BASE_RESISTANCE;
     public bool IsPatientZero { get; private set; }
 
     public static readonly Color PatientZeroColor = new Color(1f, 0.15f, 0.15f);
@@ -53,16 +71,26 @@ public class Infected : Villager {
         if (zeroAura != null && _auraFx != null) Destroy(_auraFx);
         UpdateAura();
     }
+
+    // The newly infected stagger for a moment before they start hunting.
+    public void BeginTurning() {
+        _turningUntil = Time.time + TURNING_TIME;
+        Gesture("Pain", TURNING_TIME);
+    }
+
     public float InfectRange => _infectRange * _variantRange;
 
     public static float DifficultySpeed = 1f;
     public static float DifficultyInfection = 1f;
     public static float DifficultySight = 0f;
+    public static float DifficultyResistance = 1f;
     public static float HearingRadius = 0f;
 
     protected override float SpeedMultiplier {
         get {
             float mult = DifficultySpeed * _variantSpeed;
+            if (Time.time < _slowUntil) mult *= _slowFactor;
+            if (_prowling) mult *= IsPatientZero ? ZERO_PROWL_SPEED : PROWL_SPEED;
             if (PlayerStats.Instance != null) {
                 mult *= PlayerStats.Instance.Get(StatType.InfectedSpeedMultiplier);
             }
@@ -72,7 +100,8 @@ public class Infected : Villager {
 
     protected override void Awake() {
         base.Awake();
-        _searchRadius = Mathf.Max(_searchRadius, 60f);
+        _flankSide = Random.Range(-1, 2);
+        _agent.stoppingDistance = InfectRange * STOP_FRACTION;
         CreateAura();
         _auraFx = GameFX.Attach(l => l.InfectedAura, transform, Vector3.zero);
     }
@@ -90,32 +119,44 @@ public class Infected : Villager {
         switch (v) {
             case InfectedVariant.Runner: return new Color(1f, 0.55f, 0.1f);
             case InfectedVariant.Brute: return new Color(0.75f, 0.25f, 1f);
+            case InfectedVariant.Crawler: return new Color(0.95f, 0.9f, 0.45f);
             default: return new Color(0.45f, 1f, 0.15f);
         }
     }
 
     public void SetVariant(InfectedVariant variant) {
         Variant = variant;
+        float resistance = BASE_RESISTANCE;
         switch (variant) {
             case InfectedVariant.Runner:
                 _variantSpeed = 1.35f;
                 _variantRange = 0.85f;
-                CureHitsRemaining = 1;
+                resistance = 8f;
                 transform.localScale = Vector3.one * 0.92f;
                 break;
             case InfectedVariant.Brute:
                 _variantSpeed = 0.8f;
                 _variantRange = 1.5f;
-                CureHitsRemaining = 2;
+                resistance = 30f;
                 transform.localScale = Vector3.one * 1.3f;
+                break;
+            case InfectedVariant.Crawler:
+                _variantSpeed = 0.7f;
+                _variantRange = 0.8f;
+                resistance = 6f;
+                transform.localScale = Vector3.one * 0.95f;
                 break;
             default:
                 _variantSpeed = 1f;
                 _variantRange = 1f;
-                CureHitsRemaining = 1;
                 transform.localScale = Vector3.one;
                 break;
         }
+        MaxResistance = Resistance = resistance * DifficultyResistance;
+        _ambush = variant == InfectedVariant.Crawler ? Ambush.Seeking : Ambush.None;
+        _ambushTimer = Time.time + TURNING_TIME + HIDE_SEEK_TIME;
+        SetMovementStyle(variant == InfectedVariant.Crawler ? "CrouchWalk" : "Movement Tree");
+        _agent.stoppingDistance = InfectRange * STOP_FRACTION;
         UpdateAura();
     }
 
@@ -160,12 +201,26 @@ public class Infected : Villager {
     }
 
     private void Update() {
+        _prowling = false;
+        TickPush();
         if (IsStunned) {
+            if (_ambush != Ambush.None) EndAmbush();
             return;
         }
+        if (Time.time < _turningUntil) {
+            IsChasingPlayer = false;
+            StandStill();
+            return;
+        }
+        TickMovement();
 
         Player player = Player.Exists ? Player.Instance : null;
         bool playerTargetable = player != null && player.CanBeInfected;
+
+        if (_ambush != Ambush.None) {
+            TickAmbush(player);
+            return;
+        }
 
         if (Time.time < _dodgeUntil) {
             CurrentState = VillagerStates.Running;
@@ -179,43 +234,84 @@ public class Infected : Villager {
         bool tracking = playerTargetable && Time.time - _lastSawPlayerTime < _forgetPlayerAfter;
         bool searching = playerTargetable && !tracking && Time.time - _lastSawPlayerTime < _forgetPlayerAfter + SEARCH_DURATION;
 
-        if (Time.time >= _nextThink || _targetVillager == null || !_targetVillager.CanBeInfected) {
-            _nextThink = Time.time + 0.3f;
-            _targetVillager = IsPatientZero ? PickClusterTarget() : PickVillagerTarget();
-        }
+        ThinkAboutVillagers();
 
         float villagerDist = _targetVillager != null ? Vector3.Distance(_targetVillager.transform.position, transform.position) : float.MaxValue;
         bool villagerFirst = _targetVillager != null && (IsPatientZero || villagerDist < InfectRange * 1.6f);
 
         IsChasingPlayer = false;
-        if (villagerFirst) {
-            _currentTarget = _targetVillager;
-            Chase(Lead(_targetVillager.transform.position, _targetVillager.Velocity, 0.5f));
+        if (Time.time < _reactUntil) {
+            // Locks eyes with the prey for a beat before charging.
+            IsChasingPlayer = tracking && !villagerFirst;
+            StandStill();
+            Face(IsChasingPlayer ? _lastKnownPlayerPos : _preyPos, 420f);
+        }
+        else if (villagerFirst) {
+            ChaseVillager();
         }
         else if (tracking) {
             IsChasingPlayer = true;
-            _currentTarget = player;
             bool fresh = Time.time - _lastSawPlayerTime < 0.3f;
-            Chase(fresh ? Lead(player.transform.position, PlayerVelocity(player), 0.6f) : _lastKnownPlayerPos);
+            Chase(fresh ? Flank(Lead(player.transform.position, PlayerVelocity(player), 0.6f)) : _lastKnownPlayerPos);
         }
         else if (searching) {
             IsChasingPlayer = true;
             Search();
         }
         else if (_targetVillager != null) {
-            _currentTarget = _targetVillager;
-            Chase(Lead(_targetVillager.transform.position, _targetVillager.Velocity, 0.5f));
+            ChaseVillager();
         }
-        else if (playerTargetable) {
-            IsChasingPlayer = true;
-            _currentTarget = player;
-            Chase(player.transform.position);
+        else if (Time.time - _preySeenTime < PREY_MEMORY && !IsNear(_preyPos)) {
+            Chase(_preyPos);
+        }
+        else if (Uninfected.AllHealthy.Count > 0 || !playerTargetable) {
+            Prowl();
         }
         else {
-            Wander();
+            IsChasingPlayer = true;
+            Chase(player.transform.position);
         }
 
         TryInfectInRange(player);
+    }
+
+    private bool IsNear(Vector3 point) => (point - transform.position).sqrMagnitude < 4f;
+
+    private void ThinkAboutVillagers() {
+        if (Time.time < _nextThink && _targetVillager != null && _targetVillager.CanBeInfected) return;
+        if (Time.time < _nextThink && _targetVillager == null) return;
+        _nextThink = Time.time + Random.Range(0.22f, 0.35f);
+
+        bool wasHunting = _targetVillager != null || IsChasingPlayer || Time.time - _preySeenTime < PREY_MEMORY;
+        _targetVillager = IsPatientZero ? PickClusterTarget() : PickVillagerTarget();
+        if (_targetVillager == null) return;
+
+        _preyPos = _targetVillager.transform.position;
+        _preySeenTime = Time.time;
+        if (!wasHunting && !IsNear(_preyPos)) {
+            _reactUntil = Time.time + Random.Range(0.15f, 0.35f);
+        }
+    }
+
+    private void ChaseVillager() {
+        Chase(Lead(_targetVillager.transform.position, _targetVillager.Velocity, 0.5f));
+    }
+
+    // Sees what is in front of it, smells what is close, and hears people running and screaming.
+    private bool Senses(Uninfected v, float distance) {
+        if (distance < SMELL_RADIUS) return true;
+        if (v.IsFleeing && distance < HEAR_FLEEING_RADIUS) return true;
+        return CanSee(v.transform.position, _sightRadius, v == _targetVillager ? 300f : _viewAngle);
+    }
+
+    // Each hunter keeps to its own side, so a pack spreads around the player instead of queueing up behind.
+    private Vector3 Flank(Vector3 target) {
+        Vector3 to = target - transform.position;
+        to.y = 0f;
+        float distance = to.magnitude;
+        if (_flankSide == 0 || distance < 4f) return target;
+        Vector3 side = Vector3.Cross(Vector3.up, to / distance) * (_flankSide * Mathf.Min(FLANK_WIDTH, (distance - 3f) * 0.5f));
+        return UnityEngine.AI.NavMesh.SamplePosition(target + side, out UnityEngine.AI.NavMeshHit hit, 1f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : target;
     }
 
     private const float SEARCH_DURATION = 4f;
@@ -245,6 +341,9 @@ public class Infected : Villager {
 
     private void SpotPlayer(Vector3 position, bool alertOthers) {
         bool fresh = Time.time - _lastSawPlayerTime > 1f;
+        if (alertOthers && Time.time - _lastSawPlayerTime > _forgetPlayerAfter + SEARCH_DURATION && !IsNear(position)) {
+            _reactUntil = Time.time + Random.Range(0.2f, 0.4f);
+        }
         _lastSawPlayerTime = Time.time;
         _lastKnownPlayerPos = position;
         if (!alertOthers || !fresh) return;
@@ -254,6 +353,139 @@ public class Infected : Villager {
                 other.SpotPlayer(position, false);
             }
         }
+    }
+
+    private float _slowUntil;
+    private float _slowFactor = 1f;
+    private float _nextImmuneText;
+    private Vector3 _push;
+    private float _pushUntil;
+
+    public void Slow(float factor, float duration) {
+        _slowFactor = Time.time < _slowUntil ? Mathf.Min(_slowFactor, factor) : factor;
+        _slowUntil = Mathf.Max(_slowUntil, Time.time + duration);
+    }
+
+    public void Push(Vector3 direction, float distance) {
+        if (Variant == InfectedVariant.Brute) return;
+        direction.y = 0f;
+        _push = direction.normalized * (distance / PUSH_TIME);
+        _pushUntil = Time.time + PUSH_TIME;
+    }
+
+    private void TickPush() {
+        if (Time.time < _pushUntil && _agent.isOnNavMesh) _agent.Move(_push * Time.deltaTime);
+    }
+
+    private enum Ambush { None, Seeking, Hidden, Rising, Lunging }
+
+    private const float AMBUSH_RADIUS = 5f;
+    private const float HIDE_SEEK_TIME = 5f;
+    private const float HIDE_TIME = 20f;
+    private const float RISE_TIME = 0.4f;
+    private const float LUNGE_TIME = 0.6f;
+    private const float LUNGE_SPEED = 10f;
+    private const float LUNGE_ACCELERATION = 70f;
+
+    private Ambush _ambush;
+    private float _ambushTimer;
+    private bool _hidingSpotPicked;
+    private Vector3 _lungeTarget;
+
+    // Crawlers creep to the edge of something solid, lie still without a circle, and lunge once at whoever comes close.
+    private void TickAmbush(Player player) {
+        IsChasingPlayer = false;
+        switch (_ambush) {
+            case Ambush.Seeking:
+                if (!_hidingSpotPicked) {
+                    _hidingSpotPicked = true;
+                    SetDestination(PickHidingSpot());
+                }
+                CurrentState = VillagerStates.Walking;
+                TryInfectInRange(player);
+                if (IsStopped() || IsStuck || Time.time >= _ambushTimer) Hide();
+                break;
+            case Ambush.Hidden:
+                StandStill();
+                if (FindAmbushPrey(player, out Vector3 prey)) StartLunge(prey);
+                else if (Time.time >= _ambushTimer) EndAmbush();
+                break;
+            case Ambush.Rising:
+                StandStill();
+                Face(_lungeTarget, 720f);
+                if (Time.time >= _ambushTimer) {
+                    if (FindAmbushPrey(player, out Vector3 latest)) _lungeTarget = latest;
+                    _ambush = Ambush.Lunging;
+                    _ambushTimer = Time.time + LUNGE_TIME;
+                    SetDestination(_lungeTarget);
+                }
+                break;
+            case Ambush.Lunging:
+                CurrentState = VillagerStates.Running;
+                _agent.speed = LUNGE_SPEED;
+                _agent.acceleration = LUNGE_ACCELERATION;
+                TryInfectInRange(player);
+                if (Time.time >= _ambushTimer || IsStopped()) EndAmbush();
+                break;
+        }
+    }
+
+    private Vector3 PickHidingSpot() {
+        for (int i = 0; i < 5; i++) {
+            Vector2 r = Random.insideUnitCircle * 7f;
+            Vector3 p = transform.position + new Vector3(r.x, 0f, r.y);
+            if (UnityEngine.AI.NavMesh.FindClosestEdge(p, out UnityEngine.AI.NavMeshHit edge, UnityEngine.AI.NavMesh.AllAreas) && IsReachableGround(edge.position)) {
+                return edge.position;
+            }
+        }
+        return transform.position;
+    }
+
+    private void Hide() {
+        _ambush = Ambush.Hidden;
+        _ambushTimer = Time.time + HIDE_TIME;
+        StandStill();
+        Gesture("Lie", HIDE_TIME);
+        ShowAura(false);
+    }
+
+    private bool FindAmbushPrey(Player player, out Vector3 position) {
+        position = Vector3.zero;
+        float best = AMBUSH_RADIUS * AMBUSH_RADIUS;
+        bool found = false;
+        if (player != null && player.CanBeInfected) Consider(player.transform.position, ref position, ref best, ref found);
+        foreach (Uninfected v in Uninfected.AllHealthy) {
+            if (v.CanBeInfected) Consider(v.transform.position, ref position, ref best, ref found);
+        }
+        return found;
+    }
+
+    private void Consider(Vector3 candidate, ref Vector3 position, ref float best, ref bool found) {
+        float d = (candidate - transform.position).sqrMagnitude;
+        if (d >= best || !ClearLine(transform.position, candidate)) return;
+        best = d;
+        position = candidate;
+        found = true;
+    }
+
+    private void StartLunge(Vector3 target) {
+        _ambush = Ambush.Rising;
+        _ambushTimer = Time.time + RISE_TIME;
+        _lungeTarget = target;
+        StopGesture();
+        ShowAura(true);
+        SFX.Play(SFX.Warning, 0.35f, 1.5f);
+    }
+
+    private void EndAmbush() {
+        _ambush = Ambush.None;
+        StopGesture();
+        ShowAura(true);
+    }
+
+    private void ShowAura(bool on) {
+        if (_aura != null) _aura.enabled = on;
+        if (_auraFx != null) _auraFx.SetActive(on);
     }
 
     private Vector3 Lead(Vector3 targetPos, Vector3 targetVelocity, float maxLead) {
@@ -293,7 +525,7 @@ public class Infected : Villager {
         foreach (Uninfected v in Uninfected.AllHealthy) {
             if (!v.CanBeInfected) continue;
             float d = Vector3.Distance(v.transform.position, transform.position);
-            if (d > _searchRadius) continue;
+            if (!Senses(v, d)) continue;
             float score = d - v.InfectionProgress * 4f;
             foreach (Infected other in AllInfected) {
                 if (other == this || other._targetVillager != v) continue;
@@ -308,17 +540,18 @@ public class Infected : Villager {
         return best;
     }
 
-    private Uninfected PickClusterTarget() {
+    private Uninfected PickClusterTarget(bool sensedOnly = true) {
         Uninfected best = null;
         float bestScore = float.MinValue;
         Vector3 playerPos = Player.Exists ? Player.Instance.transform.position : new Vector3(9999f, 0f, 9999f);
         foreach (Uninfected v in Uninfected.AllHealthy) {
             if (!v.CanBeInfected) continue;
+            float d = Vector3.Distance(v.transform.position, transform.position);
+            if (sensedOnly && !Senses(v, d)) continue;
             int neighbours = 0;
             foreach (Uninfected n in Uninfected.AllHealthy) {
                 if (n != v && (n.transform.position - v.transform.position).sqrMagnitude < 25f) neighbours++;
             }
-            float d = Vector3.Distance(v.transform.position, transform.position);
             float nearPlayer = Vector3.Distance(v.transform.position, playerPos) < 5f ? 4f : 0f;
             float score = neighbours * 2f - d * 0.6f - nearPlayer;
             if (v == _targetVillager) score += 1.5f;
@@ -331,6 +564,13 @@ public class Infected : Villager {
     }
 
     private void Chase(Vector3 position) {
+        Vector3 to = position - transform.position;
+        to.y = 0f;
+        if (to.magnitude <= _agent.stoppingDistance) {
+            StandStill();
+            Face(position, 420f);
+            return;
+        }
         if (Time.time >= _nextRepath) {
             SetDestination(position);
             _nextRepath = Time.time + 0.15f;
@@ -338,12 +578,51 @@ public class Infected : Villager {
         CurrentState = VillagerStates.Running;
     }
 
-    private void Wander() {
-        if (Time.time >= _nextWander) {
-            SetRandomDestination();
-            _nextWander = Time.time + WANDER_DELAY;
+    // Roams towards where people are likely to be, pausing to sniff the air, until it senses someone.
+    private void Prowl() {
+        _prowling = true;
+        if (Time.time < _sniffUntil) {
+            StandStill();
+            return;
         }
-        CurrentState = IsStopped() ? VillagerStates.Idle : VillagerStates.Walking;
+        if (IsStopped() || IsStuck || Time.time >= _prowlEnds) {
+            if (_prowlEnds > 0f && !IsStuck && Random.value < 0.4f) {
+                _sniffUntil = Time.time + Random.Range(0.4f, 1f);
+            }
+            _prowlEnds = Time.time + Random.Range(2.5f, 4.5f);
+            PickProwlGoal();
+        }
+        CurrentState = VillagerStates.Walking;
+    }
+
+    private void PickProwlGoal() {
+        Uninfected lure = IsPatientZero ? PickClusterTarget(false) : NearestVillager();
+        if (lure == null) {
+            SetRandomDestination();
+            return;
+        }
+        Vector2 r = Random.insideUnitCircle * 5f;
+        Vector3 p = lure.transform.position + new Vector3(r.x, 0f, r.y);
+        if (UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 3f, UnityEngine.AI.NavMesh.AllAreas) && IsReachableGround(hit.position)) {
+            SetDestination(hit.position);
+        }
+        else {
+            SetDestination(lure.transform.position);
+        }
+    }
+
+    private Uninfected NearestVillager() {
+        Uninfected best = null;
+        float bestDist = float.MaxValue;
+        foreach (Uninfected v in Uninfected.AllHealthy) {
+            if (!v.CanBeInfected) continue;
+            float d = (v.transform.position - transform.position).sqrMagnitude;
+            if (d < bestDist) {
+                bestDist = d;
+                best = v;
+            }
+        }
+        return best;
     }
 
     private void TryInfectInRange(Player player) {
@@ -387,28 +666,33 @@ public class Infected : Villager {
                 return false;
             }
         }
-        Vector3 eye = transform.position + EYE_OFFSET;
-        Vector3 target = player.transform.position + Vector3.up * 1.2f;
-        int mask = ~LayerMask.GetMask("Player", "Villager", "Ignore Raycast", "UI", "TransparentFX");
-        return !Physics.Linecast(eye, target, mask, QueryTriggerInteraction.Ignore);
+        return ClearLine(transform.position, player.transform.position);
     }
 
     public bool IsCured { get; private set; }
 
-    public bool Cure(bool fromChain = false) {
+    // Lowers resistance. Returns true when it reaches zero and the villager is healthy again.
+    public bool TakeCure(float amount, bool fromChain = false) {
         if (IsCured) {
             return false;
         }
         if (IsPatientZero) {
-            Stun(1.5f);
-            FloatingText.Spawn("Immune!", transform.position + Vector3.up * 2.4f, PatientZeroColor, 1f, 24);
+            Slow(ZERO_SLOW, ZERO_SLOW_TIME);
+            if (Time.time >= _nextImmuneText) {
+                _nextImmuneText = Time.time + 3f;
+                FloatingText.Spawn("Immune!", transform.position + Vector3.up * 2.4f, PatientZeroColor, 1f, 24);
+            }
             return false;
         }
-        CureHitsRemaining--;
-        if (CureHitsRemaining > 0) {
-            GameFX.Play(l => l.BruteWeakened, transform.position + Vector3.up);
-            Stun(0.8f);
-            GameEvents.RaiseInfectedWeakened(transform.position);
+        if (_ambush == Ambush.Hidden) StartLunge(Player.Exists ? Player.Instance.transform.position : transform.position);
+        float before = Resistance;
+        Resistance = Mathf.Max(0f, Resistance - amount);
+        if (Resistance > 0.001f) {
+            float half = MaxResistance * 0.5f;
+            if (Variant == InfectedVariant.Brute && before > half && Resistance <= half) {
+                GameFX.Play(l => l.BruteWeakened, transform.position + Vector3.up);
+                GameEvents.RaiseInfectedWeakened(transform.position);
+            }
             return false;
         }
         IsCured = true;
@@ -420,6 +704,7 @@ public class Infected : Villager {
             float vaccine = PlayerStats.Instance.Get(StatType.VaccineDuration);
             healthy.GrantImmunity(Mathf.Max(1.5f, vaccine));
         }
+        (v as Uninfected)?.ComeRound();
         GameEvents.RaiseVillagerCured(pos, fromChain, variant);
         return true;
     }

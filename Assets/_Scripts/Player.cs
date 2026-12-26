@@ -5,6 +5,8 @@ public class Player : Singleton<Player>, IInfectable {
     private const float IDLE_SPEED = 0f;
     private const float HIT_INVULNERABILITY = 2.5f;
     private const float KNOCKBACK_RADIUS = 4.5f;
+    public const float HOSPITAL_RADIUS = 4f;
+    private const float HOSPITAL_DELAY = 1f;
 
     public static bool Exists => _current != null;
     private static Player _current;
@@ -31,6 +33,11 @@ public class Player : Singleton<Player>, IInfectable {
 
     private float _invulnerableUntil;
     private float _lastInfectedTime = -10f;
+    private float _stoodStillSince;
+    private bool _angelUsed;
+
+    // Field Hospital: villagers close to a doctor who stands still cannot be infected.
+    public bool HospitalOpen => !IsDead && RunProgress.Instance.Has(Relic.FieldHospital) && Time.time - _stoodStillSince >= HOSPITAL_DELAY;
 
     public bool IsDead => CurrentState == PlayerStates.Died;
     public bool IsInvulnerable => Time.time < _invulnerableUntil || PlayerStats.Instance.HasEffect(TimedEffect.Immunity);
@@ -81,6 +88,7 @@ public class Player : Singleton<Player>, IInfectable {
         if (IsDead) {
             return;
         }
+        if (CurrentState != PlayerStates.Idle) _stoodStillSince = Time.time;
         if (Time.time - _lastInfectedTime > 0.5f && InfectionProgress > 0f) {
             float recovery = PlayerStats.Instance.Get(StatType.RecoveryRate);
             InfectionProgress = Mathf.Max(0f, InfectionProgress - recovery * Time.deltaTime);
@@ -128,11 +136,20 @@ public class Player : Singleton<Player>, IInfectable {
 
     public void ResetForNewWave() {
         InfectionProgress = 0f;
+        _angelUsed = false;
+        _stoodStillSince = Time.time;
         _invulnerableUntil = Time.time + HIT_INVULNERABILITY;
     }
 
     private void LoseHeart() {
-        Health -= 1;
+        bool saved = !_angelUsed && RunProgress.Instance.BuffStacks(Blessing.GuardianAngel) > 0;
+        if (saved) {
+            _angelUsed = true;
+            GameEvents.Toast("Your guardian angel saved a heart!", new Color(1f, 0.9f, 0.5f));
+        }
+        else {
+            Health -= 1;
+        }
         _invulnerableUntil = Time.time + HIT_INVULNERABILITY;
         SplashEffect.Spawn(transform.position, KNOCKBACK_RADIUS, new Color(1f, 0.3f, 0.3f, 0.4f));
         GameFX.Play(l => l.PlayerHurt, transform.position + Vector3.up);
@@ -142,8 +159,15 @@ public class Player : Singleton<Player>, IInfectable {
             }
         }
         OnHealthChanged?.Invoke();
-        OnInfectedHit?.Invoke();
+        if (!saved) OnInfectedHit?.Invoke();
         SFX.Play(SFX.Hurt);
+        if (Health <= 0 && RunProgress.Instance.Has(Relic.SaintsBones) && !RunProgress.Instance.ReviveUsed) {
+            RunProgress.Instance.ReviveUsed = true;
+            Health = MaxHealth;
+            OnHealthChanged?.Invoke();
+            GameEvents.Toast("Saint's Bones brought you back!", new Color(1f, 0.9f, 0.5f));
+            SFX.Play(SFX.PowerUp);
+        }
         if (Health <= 0) {
             Die();
         }

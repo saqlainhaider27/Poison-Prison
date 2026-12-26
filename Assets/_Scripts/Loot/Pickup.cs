@@ -4,10 +4,8 @@ using UnityEngine;
 
 public enum PickupKind {
     Coins,
-    Potion,
     Heart,
     RandomBuff,
-    Consumable,
     Crate,
 }
 
@@ -51,9 +49,7 @@ public class Pickup : MonoBehaviour {
         Vector3 scale;
         switch (kind) {
             case PickupKind.Coins:      shape = PrimitiveType.Cylinder; color = new Color(1f, 0.82f, 0.2f); scale = new Vector3(0.38f, 0.04f, 0.38f); break;
-            case PickupKind.Potion:     shape = PrimitiveType.Sphere;   color = new Color(1f, 0.55f, 0.15f);  scale = Vector3.one * 0.5f; break;
             case PickupKind.Heart:      shape = PrimitiveType.Cube;     color = new Color(1f, 0.25f, 0.3f); scale = Vector3.one * 0.42f; break;
-            case PickupKind.Consumable: shape = PrimitiveType.Capsule;  color = new Color(0.45f, 0.7f, 1f); scale = Vector3.one * 0.38f; break;
             case PickupKind.Crate:      shape = PrimitiveType.Cube;     color = new Color(0.55f, 0.35f, 0.18f); scale = Vector3.one * 0.9f; break;
             default:                    shape = PrimitiveType.Cube;     color = new Color(0.8f, 0.45f, 1f); scale = Vector3.one * 0.45f; break;
         }
@@ -114,9 +110,7 @@ public class Pickup : MonoBehaviour {
     private static GameObject VisualPrefab(GameFX lib, PickupKind kind) {
         switch (kind) {
             case PickupKind.Coins: return lib.CoinPickup;
-            case PickupKind.Potion: return lib.PotionPickup;
             case PickupKind.Heart: return lib.HeartPickup;
-            case PickupKind.Consumable: return lib.ConsumablePickup;
             case PickupKind.Crate: return lib.CratePickup;
             default: return lib.BuffPickup;
         }
@@ -244,47 +238,25 @@ public class Pickup : MonoBehaviour {
                 FloatingText.Spawn($"+{gained}", pos + Vector3.up * 0.8f, new Color(1f, 0.85f, 0.25f), 0.8f);
                 break;
             }
-            case PickupKind.Potion:
-                if (Inventory.Instance.Add(ConsumableType.SplashPotion, Amount) == 0) {
-                    int c = Wallet.Instance.Earn(5);
-                    Announce($"Potions full: +{c} coins", new Color(1f, 0.85f, 0.3f), pos);
-                }
-                else {
-                    Announce("+1 Splash Potion", new Color(1f, 0.65f, 0.3f), pos);
-                }
-                SFX.Play(SFX.PowerUp, 0.6f);
-                break;
             case PickupKind.Heart:
                 Player.Instance.Heal(1);
                 GameFX.Play(l => l.HealCollect, Player.Instance.transform.position);
                 Announce("+1 Heart", new Color(1f, 0.4f, 0.45f), pos);
                 SFX.Play(SFX.PowerUp, 0.6f, 0.9f);
                 break;
-            case PickupKind.Consumable: {
-                ConsumableType type = (ConsumableType)Random.Range((int)ConsumableType.Antidote, (int)ConsumableType.CalmingBell + 1);
-                ConsumableDef def = ItemCatalog.GetConsumable(type);
-                if (Inventory.Instance.Add(type, 1) == 0) {
-                    Announce($"{def.Name} full: +{Wallet.Instance.Earn(8)} coins", def.Color, pos);
-                }
-                else {
-                    Announce($"+1 {def.Name}", def.Color, pos);
-                }
-                SFX.Play(SFX.PowerUp, 0.6f);
-                break;
-            }
             case PickupKind.Crate:
                 OpenCrate(pos);
                 break;
             default: {
                 TimedEffect effect = (TimedEffect)Random.Range(0, 4);
-                float duration = effect == TimedEffect.Immunity ? 5f : 10f;
+                float duration = EffectDuration(effect);
                 PlayerStats.Instance.AddEffect(effect, duration);
                 Announce($"{EffectName(effect)}! ({duration:0}s)", new Color(0.85f, 0.55f, 1f), pos);
                 SFX.Play(SFX.PowerUp, 0.7f, 1.15f);
                 break;
             }
         }
-        if (Kind == PickupKind.Potion || Kind == PickupKind.Consumable || Kind == PickupKind.RandomBuff) {
+        if (Kind == PickupKind.RandomBuff) {
             GameFX.Play(l => l.ItemCollect, Player.Instance.transform.position);
         }
         Destroy(gameObject);
@@ -300,11 +272,17 @@ public class Pickup : MonoBehaviour {
         GameFX.Play(l => l.CrateOpen, pos);
         SFX.Play(SFX.Combo, 0.7f);
         BurstCoins(pos, Random.Range(8, 15) + GameManager.Instance.Waves.CurrentWave * 2);
-        float r = Random.value;
-        PickupKind bonus = r < 0.4f ? PickupKind.Potion : r < 0.75f ? PickupKind.RandomBuff : r < 0.93f ? PickupKind.Consumable : PickupKind.Heart;
-        Pop(bonus, pos);
-        if (Random.value < 0.35f) Pop(PickupKind.Potion, pos);
+        Pop(PickupKind.RandomBuff, pos);
         FloatingText.Spawn("Supply crate!", pos + Vector3.up * 1.5f, new Color(1f, 0.85f, 0.3f), 1.2f, 24);
+    }
+
+    private static float EffectDuration(TimedEffect effect) {
+        switch (effect) {
+            case TimedEffect.SpeedBurst: return 8f;
+            case TimedEffect.Immunity: return 5f;
+            case TimedEffect.RapidFire: return 6f;
+            default: return 10f;
+        }
     }
 
     public static string EffectName(TimedEffect effect) {

@@ -19,6 +19,10 @@ public class WaveManager : MonoBehaviour {
     [SerializeField] private float _durationPerWave = 5f;
     [SerializeField] private float _maxDuration = 90f;
 
+    public const int LAST_WAVE = 20;
+    private const float HOURGLASS_LEVEL = 0.4f;
+    private const float HOURGLASS_FREEZE = 3f;
+
     public event Action<int> OnWaveStarted;
     public event Action<WaveResult> OnWaveCompleted;
 
@@ -33,6 +37,7 @@ public class WaveManager : MonoBehaviour {
     private float _patientZeroTime;
     private bool _patientZeroReleased;
     private bool _warned;
+    private bool _hourglassUsed;
 
     public int HealthyCount => Uninfected.AllHealthy.Count;
     public int InfectedCount => Infected.AllInfected.Count;
@@ -58,22 +63,72 @@ public class WaveManager : MonoBehaviour {
     }
 
     public int VillagerCount(int wave) => Mathf.Min(_baseVillagers + _villagersPerWave * (wave - 1), _maxVillagers);
-    public int PatientZeroCount(int wave) => Mathf.Min(1 + (wave - 1) / 2, 6);
-    public float RunnerChance(int wave) => wave < 2 ? 0f : Mathf.Min(0.12f + 0.05f * (wave - 2), 0.4f);
-    public float BruteChance(int wave) => wave < 4 ? 0f : Mathf.Min(0.08f + 0.04f * (wave - 4), 0.3f);
+    public int PatientZeroCount(int wave) => Mathf.Min(1 + (wave - 1) / 3, 5);
+
+    private const int MAX_BRUTES = 4;
+    private bool _debutShown;
+
+    // Share of newly infected villagers that become a runner, crawler or brute; the rest are normal.
+    private static Vector3 VariantMix(int wave) {
+        switch (wave) {
+            case 1: return Vector3.zero;
+            case 2: return new Vector3(0.15f, 0f, 0f);
+            case 3: return new Vector3(0.15f, 0.20f, 0f);
+            case 4: return new Vector3(0.20f, 0.10f, 0.10f);
+            default: return Vector3.Lerp(new Vector3(0.20f, 0.10f, 0.10f), new Vector3(0.30f, 0.15f, 0.25f), (wave - 4) / 8f);
+        }
+    }
+
+    private static InfectedVariant DebutOf(int wave) {
+        switch (wave) {
+            case 2: return InfectedVariant.Runner;
+            case 3: return InfectedVariant.Crawler;
+            case 4: return InfectedVariant.Brute;
+            default: return InfectedVariant.Normal;
+        }
+    }
+
+    public static string DebutTip(int wave) {
+        switch (DebutOf(wave)) {
+            case InfectedVariant.Runner: return "New: Runner. Fast but weak.";
+            case InfectedVariant.Crawler: return "New: Crawler. It lies in wait, then lunges.";
+            case InfectedVariant.Brute: return "New: Brute. Tough, with a wide reach.";
+            default: return null;
+        }
+    }
 
     private void ApplyDifficulty(int wave) {
         Infected.DifficultySpeed = Mathf.Min(1f + 0.05f * (wave - 1), 1.5f);
-        Infected.DifficultyInfection = 1f + 0.12f * (wave - 1);
+        Infected.DifficultyResistance = 1f + 0.12f * (wave - 1);
+        Infected.DifficultyInfection = 1f + 0.07f * (wave - 1);
         Infected.DifficultySight = Mathf.Min(wave - 1, 10);
         Infected.HearingRadius = wave >= 3 ? Mathf.Min(4f + (wave - 3), 9f) : 0f;
     }
 
+    // The wave's new type is always the second villager to turn, so every player meets it.
     public InfectedVariant RollVariant() {
+        InfectedVariant debut = DebutOf(CurrentWave);
+        if (!_debutShown && debut != InfectedVariant.Normal && InfectedThisWave >= 2) {
+            _debutShown = true;
+            return debut;
+        }
+        Vector3 mix = VariantMix(CurrentWave);
         float r = UnityEngine.Random.value;
-        if (r < BruteChance(CurrentWave)) return InfectedVariant.Brute;
-        if (r < BruteChance(CurrentWave) + RunnerChance(CurrentWave)) return InfectedVariant.Runner;
-        return InfectedVariant.Normal;
+        InfectedVariant rolled = r < mix.x ? InfectedVariant.Runner
+            : r < mix.x + mix.y ? InfectedVariant.Crawler
+            : r < mix.x + mix.y + mix.z ? InfectedVariant.Brute
+            : InfectedVariant.Normal;
+        if (rolled == InfectedVariant.Brute && CountVariant(InfectedVariant.Brute) >= MAX_BRUTES) rolled = InfectedVariant.Normal;
+        if (rolled == debut) _debutShown = true;
+        return rolled;
+    }
+
+    private static int CountVariant(InfectedVariant variant) {
+        int n = 0;
+        foreach (Infected inf in Infected.AllInfected) {
+            if (inf.Variant == variant) n++;
+        }
+        return n;
     }
 
     private void Awake() {
@@ -129,6 +184,8 @@ public class WaveManager : MonoBehaviour {
         CuredThisWave = 0;
         InfectedThisWave = 0;
         _warned = false;
+        _hourglassUsed = false;
+        _debutShown = false;
 
         ClearVillage();
         ApplyDifficulty(wave);
@@ -144,10 +201,6 @@ public class WaveManager : MonoBehaviour {
         _patientZeroReleased = false;
         WaveActive = true;
 
-        int freePotions = PlayerStats.Instance.GetInt(StatType.WaveStartPotions);
-        if (freePotions > 0) {
-            Inventory.Instance.Add(ConsumableType.SplashPotion, freePotions);
-        }
         if (Player.Exists) {
             Player.Instance.ResetForNewWave();
         }
@@ -174,6 +227,12 @@ public class WaveManager : MonoBehaviour {
             return;
         }
 
+        if (!_hourglassUsed && OutbreakLevel >= HOURGLASS_LEVEL && RunProgress.Instance.Has(Relic.HourglassOfMercy)) {
+            _hourglassUsed = true;
+            foreach (Infected inf in Infected.AllInfected) inf.Stun(HOURGLASS_FREEZE);
+            GameEvents.Toast("The Hourglass of Mercy freezes the infected!", new Color(0.7f, 0.9f, 1f));
+            SFX.Play(SFX.PowerUp, 0.8f, 0.7f);
+        }
         if (!_warned && OutbreakLevel >= 0.75f) {
             _warned = true;
             GameEvents.Toast("Almost half the village is infected - cure them fast!", new Color(1f, 0.45f, 0.3f));

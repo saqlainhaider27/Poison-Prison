@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 public enum GameState {
@@ -10,6 +12,7 @@ public enum GameState {
     Shop,
     GameOver,
     Menu,
+    Victory,
 }
 
 public class GameManager : MonoBehaviour {
@@ -20,6 +23,12 @@ public class GameManager : MonoBehaviour {
 
     [SerializeField] private float _countdownDuration = 3f;
     [SerializeField] private int _draftChoices = 3;
+
+    // Loading counts as finished after this many smooth frames in a row, or after the timeout on slow devices.
+    private const int SETTLED_FRAMES = 5;
+    private const float SMOOTH_FRAME_TIME = 0.1f;
+    private const float LOAD_TIMEOUT = 8f;
+    private const int MEDIC_WAVES = 3;
 
     public event Action<GameState> OnStateChanged;
 
@@ -32,6 +41,8 @@ public class GameManager : MonoBehaviour {
     public bool NewBestThisRun { get; private set; }
     public WaveManager.WaveResult LastWaveResult { get; private set; }
     public List<BuffDef> DraftChoices { get; private set; } = new List<BuffDef>();
+    public BuffDef ChosenBuff { get; private set; }
+    public bool CanLeaveDraft => ChosenBuff != null || DraftChoices.Count == 0;
     public string GameOverReason { get; private set; } = "";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -63,8 +74,9 @@ public class GameManager : MonoBehaviour {
         GameEvents.Reset();
         PlayerStats.ResetRun();
         Wallet.ResetRun();
-        Inventory.ResetRun();
+        Loadout.ResetRun();
         RunProgress.ResetRun();
+        Offers.ResetRun();
 
         Waves = GetOrAdd<WaveManager>();
         Loot = GetOrAdd<LootDirector>();
@@ -80,8 +92,8 @@ public class GameManager : MonoBehaviour {
         GetOrAdd<MainMenu>();
 
         Player player = FindAnyObjectByType<Player>();
-        if (player != null && player.GetComponent<PlayerAbilities>() == null) {
-            player.gameObject.AddComponent<PlayerAbilities>();
+        if (player != null && player.GetComponent<PlayerWeapons>() == null) {
+            player.gameObject.AddComponent<PlayerWeapons>();
         }
     }
 
@@ -95,11 +107,35 @@ public class GameManager : MonoBehaviour {
         if (Player.Exists) {
             Player.Instance.OnDied += HandlePlayerDied;
         }
-        if (ShowMenuOnLoad) {
-            EnterMenu();
-        } else {
-            StartNewRun();
+        StartCoroutine(LoadThenReveal());
+    }
+
+    // Everything is built behind the black fader; the menu intro, music and fade-in start together once it is ready.
+    private IEnumerator LoadThenReveal() {
+        bool showMenu = ShowMenuOnLoad;
+        MusicManager music = GetComponent<MusicManager>();
+
+        Waves.ClearVillage();
+        Waves.PrepareMap(1);
+        if (showMenu) GetComponent<MainMenu>().Prepare();
+
+#if !UNITY_EDITOR
+        while (!SplashScreen.isFinished) yield return null;
+#endif
+        float deadline = Time.realtimeSinceStartup + LOAD_TIMEOUT;
+        int smoothFrames = 0;
+        while ((smoothFrames < SETTLED_FRAMES || !music.ClipsLoaded) && Time.realtimeSinceStartup < deadline) {
+            yield return null;
+            smoothFrames = Time.unscaledDeltaTime <= SMOOTH_FRAME_TIME ? smoothFrames + 1 : 0;
         }
+
+        if (showMenu) {
+            SetState(GameState.Menu);
+        } else {
+            ResetRun();
+            EnterCountdown();
+        }
+        music.Begin();
         ScreenFader.FadeIn(0.6f);
     }
 
@@ -130,25 +166,23 @@ public class GameManager : MonoBehaviour {
         OnStateChanged?.Invoke(state);
     }
 
-    private void EnterMenu() {
-        Waves.ClearVillage();
-        Waves.PrepareMap(1);
-        SetState(GameState.Menu);
+    public void StartNewRun() {
+        ResetRun();
+        BeginCountdown();
     }
 
-    public void StartNewRun() {
+    private void ResetRun() {
         SaveSystem.ClearRun();
         NextWave = 1;
         RunCured = 0;
-        BeginCountdown();
     }
 
     public bool ContinueRun() {
         SaveSystem.RunSnapshot run = SaveSystem.LoadRun();
         if (run == null) return false;
-        RunProgress.Instance.Restore(SaveSystem.Zip(run.UpgradeIds, run.UpgradeLevels), SaveSystem.Zip(run.BuffIds, run.BuffStacks));
+        RunProgress.Instance.Restore(SaveSystem.Zip(run.RelicIds, run.RelicCounts), SaveSystem.Zip(run.BuffIds, run.BuffStacks), run.ReviveUsed);
         Wallet.Instance.Restore(run.Coins, run.TotalEarned);
-        Inventory.Instance.Restore(run.Inventory);
+        Loadout.Instance.Restore(run.Weapons);
         if (Player.Exists) Player.Instance.RestoreHealth(run.Health);
         NextWave = run.Wave;
         RunCured = run.Cured;
@@ -159,6 +193,7 @@ public class GameManager : MonoBehaviour {
             };
             Waves.ClearVillage();
             Waves.PrepareMap(NextWave);
+            Offers.Instance.RestoreRelics(run.ShopRelics, NextWave);
             SetState(GameState.Shop);
         } else {
             BeginCountdown();
@@ -177,9 +212,11 @@ public class GameManager : MonoBehaviour {
             Health = Player.Exists ? Player.Instance.Health : 0,
             Cured = RunCured,
             BestCombo = CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0,
-            Inventory = Inventory.Instance.Snapshot(),
-            UpgradeIds = Keys(RunProgress.Instance.AllUpgradeLevels, out int[] levels),
-            UpgradeLevels = levels,
+            Weapons = Loadout.Instance.Snapshot(),
+            RelicIds = Keys(RunProgress.Instance.AllRelics, out int[] counts),
+            RelicCounts = counts,
+            ShopRelics = Offers.Instance.SnapshotRelics(),
+            ReviveUsed = RunProgress.Instance.ReviveUsed,
             BuffIds = Keys(RunProgress.Instance.AllBuffStacks, out int[] stacks),
             BuffStacks = stacks,
         });
@@ -198,9 +235,13 @@ public class GameManager : MonoBehaviour {
     }
 
     private void BeginCountdown() {
-        CountdownRemaining = _countdownDuration;
         Waves.ClearVillage();
         Waves.PrepareMap(NextWave);
+        EnterCountdown();
+    }
+
+    private void EnterCountdown() {
+        CountdownRemaining = _countdownDuration;
         SetState(GameState.Countdown);
     }
 
@@ -208,7 +249,11 @@ public class GameManager : MonoBehaviour {
         SetState(GameState.Playing);
         Waves.StartWave(NextWave);
         Loot.OnWaveStarted();
-        GameEvents.Toast($"Wave {NextWave}: keep the village alive until time runs out!", new Color(0.7f, 1f, 0.5f));
+        GameEvents.Toast(NextWave >= WaveManager.LAST_WAVE
+            ? "The final wave: survive it and the village is saved!"
+            : $"Wave {NextWave}: keep the village alive until time runs out!", new Color(0.7f, 1f, 0.5f));
+        string tip = WaveManager.DebutTip(NextWave);
+        if (tip != null) GameEvents.Toast(tip, new Color(1f, 0.75f, 0.45f));
         SFX.Play(SFX.WaveStart);
     }
 
@@ -225,15 +270,22 @@ public class GameManager : MonoBehaviour {
 
         NextWave = result.Wave + 1;
         Waves.ClearVillage();
-        DraftChoices = RunProgress.Instance.RollBuffChoices(_draftChoices, result.Wave);
-        if (DraftChoices.Count > 0) {
-            SetState(GameState.Draft);
-        } else {
-            EnterShop();
+        if (result.Wave >= WaveManager.LAST_WAVE) {
+            RecordEnd(won: true);
+            SetState(GameState.Victory);
+            return;
         }
+
+        int medics = RunProgress.Instance.BuffStacks(Blessing.FieldMedic);
+        if (medics > 0 && result.Wave % MEDIC_WAVES == 0 && Player.Exists) Player.Instance.Heal(medics);
+        ChosenBuff = null;
+        DraftChoices = RunProgress.Instance.RollBuffChoices(_draftChoices, NextWave);
+        Offers.Instance.OpenWeapons(NextWave);
+        SetState(GameState.Draft);
     }
 
     private void EnterShop() {
+        Offers.Instance.OpenRelics(NextWave);
         SaveCheckpoint(true);
         SetState(GameState.Shop);
     }
@@ -243,20 +295,26 @@ public class GameManager : MonoBehaviour {
     }
 
     private void EndRun(string reason) {
-        if (State == GameState.GameOver) return;
+        if (State == GameState.GameOver || State == GameState.Victory) return;
         GameOverReason = reason;
         Waves.StopWave();
-        int best = CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0;
-        NewBestThisRun = SaveSystem.RecordRunEnd(Mathf.Max(0, NextWave - 1), RunCured, Wallet.Instance.TotalEarned, best);
+        RecordEnd(won: false);
         SetState(GameState.GameOver);
     }
 
+    private void RecordEnd(bool won) {
+        int best = CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0;
+        NewBestThisRun = SaveSystem.RecordRunEnd(Mathf.Max(0, NextWave - 1), RunCured, Wallet.Instance.TotalEarned, best, won);
+    }
+
     public void PickBuff(BuffDef buff) {
-        if (State != GameState.Draft) return;
-        if (buff != null) {
-            RunProgress.Instance.TakeBuff(buff);
-        }
-        EnterShop();
+        if (State != GameState.Draft || buff == null || ChosenBuff != null) return;
+        ChosenBuff = buff;
+        RunProgress.Instance.TakeBuff(buff);
+    }
+
+    public void LeaveDraft() {
+        if (State == GameState.Draft && CanLeaveDraft) EnterShop();
     }
 
     public void LeaveShop() {

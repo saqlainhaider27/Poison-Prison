@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+// Relics and blessings collected this run.
 public class RunProgress {
     private static RunProgress _instance;
     public static RunProgress Instance => _instance ??= new RunProgress();
@@ -12,20 +13,27 @@ public class RunProgress {
 
     public event Action OnChanged;
 
-    private readonly Dictionary<string, int> _upgradeLevels = new Dictionary<string, int>();
+    private readonly Dictionary<string, int> _relics = new Dictionary<string, int>();
     private readonly Dictionary<string, int> _buffStacks = new Dictionary<string, int>();
 
-    public int UpgradeLevel(UpgradeDef def) => _upgradeLevels.TryGetValue(def.Id, out int l) ? l : 0;
-    public int BuffStacks(BuffDef def) => _buffStacks.TryGetValue(def.Id, out int s) ? s : 0;
-    public IReadOnlyDictionary<string, int> AllBuffStacks => _buffStacks;
-    public IReadOnlyDictionary<string, int> AllUpgradeLevels => _upgradeLevels;
+    public bool ReviveUsed { get; set; }
 
-    public void Restore(Dictionary<string, int> upgrades, Dictionary<string, int> buffs) {
-        foreach (UpgradeDef def in ItemCatalog.Upgrades) {
-            if (!upgrades.TryGetValue(def.Id, out int level)) continue;
-            level = Mathf.Clamp(level, 0, def.MaxLevel);
-            for (int i = 0; i < level; i++) def.Apply?.Invoke();
-            if (level > 0) _upgradeLevels[def.Id] = level;
+    public IReadOnlyDictionary<string, int> AllRelics => _relics;
+    public IReadOnlyDictionary<string, int> AllBuffStacks => _buffStacks;
+
+    public int RelicCount(string id) => _relics.TryGetValue(id, out int n) ? n : 0;
+    public bool Has(string relicId) => RelicCount(relicId) > 0;
+    public int BuffStacks(string id) => _buffStacks.TryGetValue(id, out int s) ? s : 0;
+    public int BuffStacks(BuffDef def) => BuffStacks(def.Id);
+    public bool IsMaxed(RelicDef def) => RelicCount(def.Id) >= def.Max;
+
+    public void Restore(Dictionary<string, int> relics, Dictionary<string, int> buffs, bool reviveUsed) {
+        ReviveUsed = reviveUsed;
+        foreach (RelicDef def in ItemCatalog.Relics) {
+            if (!relics.TryGetValue(def.Id, out int count)) continue;
+            count = Mathf.Clamp(count, 0, def.Max);
+            for (int i = 0; i < count; i++) def.Apply?.Invoke();
+            if (count > 0) _relics[def.Id] = count;
         }
         foreach (BuffDef def in ItemCatalog.Buffs) {
             if (!buffs.TryGetValue(def.Id, out int stacks)) continue;
@@ -36,28 +44,14 @@ public class RunProgress {
         OnChanged?.Invoke();
     }
 
-    public bool IsMaxed(UpgradeDef def) => UpgradeLevel(def) >= def.MaxLevel;
-    public int UpgradeCost(UpgradeDef def) => def.CostForLevel(UpgradeLevel(def));
-
-    public bool TryBuyUpgrade(UpgradeDef def) {
-        if (IsMaxed(def) || !Wallet.Instance.TrySpend(UpgradeCost(def))) {
+    public bool TryBuyRelic(RelicDef def, int wave) {
+        if (IsMaxed(def) || !Wallet.Instance.TrySpend(Rarities.Price(def.Rarity, wave))) {
             SFX.Play(SFX.Denied, 0.8f);
             return false;
         }
-        _upgradeLevels[def.Id] = UpgradeLevel(def) + 1;
+        _relics[def.Id] = RelicCount(def.Id) + 1;
         SFX.Play(SFX.Buy, 0.7f);
         def.Apply?.Invoke();
-        OnChanged?.Invoke();
-        return true;
-    }
-
-    public bool TryBuyConsumable(ConsumableDef def) {
-        if (Inventory.Instance.IsFull(def.Type) || !Wallet.Instance.TrySpend(def.Price)) {
-            SFX.Play(SFX.Denied, 0.8f);
-            return false;
-        }
-        Inventory.Instance.Add(def.Type, 1);
-        SFX.Play(SFX.Buy, 0.7f);
         OnChanged?.Invoke();
         return true;
     }
@@ -71,19 +65,13 @@ public class RunProgress {
     }
 
     public List<BuffDef> RollBuffChoices(int count, int wave) {
-        float epicChance = Mathf.Clamp01(0.05f + wave * 0.025f);
-        float rareChance = Mathf.Clamp01(0.25f + wave * 0.03f);
-
         var pool = ItemCatalog.Buffs.FindAll(b => BuffStacks(b) < b.MaxStacks);
         var result = new List<BuffDef>();
-        int guard = 0;
-        while (result.Count < count && pool.Count > 0 && guard++ < 100) {
-            float roll = UnityEngine.Random.value;
-            Rarity wanted = roll < epicChance ? Rarity.Epic : roll < epicChance + rareChance ? Rarity.Rare : Rarity.Common;
+        while (result.Count < count && pool.Count > 0) {
+            Rarity wanted = Rarities.Roll(wave);
+            if (wanted > Rarity.Legendary) wanted = Rarity.Legendary;
             var candidates = pool.FindAll(b => b.Rarity == wanted);
-            if (candidates.Count == 0) {
-                candidates = pool;
-            }
+            if (candidates.Count == 0) candidates = pool;
             BuffDef pick = candidates[UnityEngine.Random.Range(0, candidates.Count)];
             result.Add(pick);
             pool.Remove(pick);

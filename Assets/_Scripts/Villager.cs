@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -15,9 +14,20 @@ public abstract class Villager : MonoBehaviour {
     protected const float WALK_SPEED = 2f;
     protected const float RUN_SPEED = 4.5f;
 
-    public event Action<float> OnSpeedChanged;
-
     protected virtual float SpeedMultiplier => 1f;
+
+    private const float WALK_TURN_SPEED = 220f;
+    private const float RUN_TURN_SPEED = 420f;
+    private const float STUCK_TIME = 1.2f;
+    private const float ACCELERATION = 11f;
+    private const float BRAKING = 30f;
+
+    private VillagerAnimator _animator;
+    private float _pace = 1f;
+    private float _blockedSince = -1f;
+
+    // True when it has been trying to move for a while without getting anywhere.
+    protected bool IsStuck => _blockedSince >= 0f && Time.time - _blockedSince > STUCK_TIME;
 
     private float _stunnedUntil;
     public bool IsStunned => Time.time < _stunnedUntil;
@@ -32,8 +42,8 @@ public abstract class Villager : MonoBehaviour {
             _speed = value;
             if (_agent != null) {
                 _agent.speed = Mathf.Max(value, 0.01f);
+                _agent.acceleration = value > 0f ? ACCELERATION : BRAKING;
             }
-            OnSpeedChanged?.Invoke(Speed);
         }
     }
     private VillagerStates _currentState = VillagerStates.Idle;
@@ -49,10 +59,10 @@ public abstract class Villager : MonoBehaviour {
                     Speed = IDLE_SPEED;
                     break;
                 case VillagerStates.Walking:
-                    Speed = WALK_SPEED * SpeedMultiplier;
+                    Speed = WALK_SPEED * SpeedMultiplier * _pace;
                     break;
                 case VillagerStates.Running:
-                    Speed = RUN_SPEED * SpeedMultiplier;
+                    Speed = RUN_SPEED * SpeedMultiplier * Mathf.Lerp(1f, _pace, 0.4f);
                     break;
             }
         }
@@ -60,6 +70,66 @@ public abstract class Villager : MonoBehaviour {
 
     protected virtual void Awake() {
         _agent = GetComponent<NavMeshAgent>();
+        _animator = GetComponentInChildren<VillagerAnimator>();
+        _pace = UnityEngine.Random.Range(0.85f, 1.15f);
+        _agent.avoidancePriority = UnityEngine.Random.Range(30, 70);
+    }
+
+    protected void TickMovement() {
+        _agent.angularSpeed = _currentState == VillagerStates.Running ? RUN_TURN_SPEED : WALK_TURN_SPEED;
+        bool blocked = _currentState != VillagerStates.Idle && !IsStopped() && Velocity.sqrMagnitude < 0.09f;
+        if (!blocked) _blockedSince = -1f;
+        else if (_blockedSince < 0f) _blockedSince = Time.time;
+    }
+
+    protected void Gesture(string state, float duration) {
+        if (_animator != null) _animator.Gesture(state, duration);
+    }
+
+    protected void StopGesture() {
+        if (_animator != null) _animator.StopGesture();
+    }
+
+    protected void SetMovementStyle(string state) {
+        if (_animator != null) _animator.SetMovement(state);
+    }
+
+    protected void StandStill() {
+        if (_agent.isOnNavMesh && _agent.hasPath) _agent.ResetPath();
+        CurrentState = VillagerStates.Idle;
+    }
+
+    protected void Face(Vector3 point, float degreesPerSecond = 260f) {
+        Vector3 d = point - transform.position;
+        d.y = 0f;
+        if (d.sqrMagnitude < 0.01f) return;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), degreesPerSecond * Time.deltaTime);
+    }
+
+    protected float AngleTo(Vector3 point) {
+        Vector3 d = point - transform.position;
+        d.y = 0f;
+        return Vector3.Angle(transform.forward, d);
+    }
+
+    private static int _sightMask;
+
+    // Everything solid: walls, props and ground, but no people.
+    public static int SightMask {
+        get {
+            if (_sightMask == 0) _sightMask = ~LayerMask.GetMask("Player", "Villager", "Ignore Raycast", "UI", "TransparentFX");
+            return _sightMask;
+        }
+    }
+
+    public static bool ClearLine(Vector3 from, Vector3 to) {
+        return !Physics.Linecast(from + Vector3.up * 1.5f, to + Vector3.up * 1.2f, SightMask, QueryTriggerInteraction.Ignore);
+    }
+
+    protected bool CanSee(Vector3 point, float range, float viewAngle) {
+        return (point - transform.position).sqrMagnitude <= range * range
+            && AngleTo(point) <= viewAngle * 0.5f
+            && ClearLine(transform.position, point);
     }
     protected virtual void OnEnable() {
         All.Add(this);
@@ -78,6 +148,7 @@ public abstract class Villager : MonoBehaviour {
             _agent.ResetPath();
         }
         CurrentState = VillagerStates.Idle;
+        Gesture("Stun", _stunnedUntil - Time.time);
     }
 
     public void SetRandomDestination() {

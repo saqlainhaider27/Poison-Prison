@@ -13,6 +13,14 @@ public static class GroundLayer {
         }
     }
 
+    public static Vector3 Snap(Vector3 point, float fallbackHeight) {
+        if (Physics.Raycast(point + Vector3.up * 60f, Vector3.down, out RaycastHit hit, 120f, Mask, QueryTriggerInteraction.Ignore)) {
+            return hit.point;
+        }
+        point.y = fallbackHeight;
+        return point;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot() {
         SceneManager.sceneLoaded -= OnSceneLoaded;

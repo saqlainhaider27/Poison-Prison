@@ -4,8 +4,8 @@ public class CoinCombo : MonoBehaviour {
     public static CoinCombo Instance { get; private set; }
 
     [SerializeField] private float _window = 4f;
-    [SerializeField] private float _stepBonus = 0.25f;
-    [SerializeField] private float _maxMultiplier = 3f;
+    [SerializeField] private float _stepBonus = 0.1f;
+    [SerializeField] private float _maxMultiplier = 1.5f;
 
     public int Count { get; private set; }
     public float Multiplier => Mathf.Min(1f + _stepBonus * Mathf.Max(0, Count - 1), _maxMultiplier);
@@ -39,8 +39,9 @@ public class CoinCombo : MonoBehaviour {
         BestThisRun = Mathf.Max(BestThisRun, Count);
 
         int baseValue = PlayerStats.Instance.GetInt(StatType.CureBounty);
-        if (variant == InfectedVariant.Runner) baseValue += 2;
-        if (variant == InfectedVariant.Brute) baseValue += 5;
+        if (variant == InfectedVariant.Runner) baseValue += 1;
+        if (variant == InfectedVariant.Brute) baseValue += 3;
+        if (variant == InfectedVariant.Crawler) baseValue += 1;
         int value = Mathf.Max(1, Mathf.RoundToInt(baseValue * Multiplier));
         Pickup.BurstCoins(pos, value);
         GameFX.Play(l => l.CoinBurst, pos + Vector3.up);
@@ -57,7 +58,7 @@ public class CoinCombo : MonoBehaviour {
 
     private void HandleMultiCure(int count, Vector3 pos) {
         string label = count == 2 ? "DOUBLE CURE" : count == 3 ? "TRIPLE CURE" : count == 4 ? "QUAD CURE" : $"{count}x MEGA CURE";
-        int bonus = count * count;
+        int bonus = 2 * (count - 1);
         Pickup.BurstCoins(pos, bonus);
         GameFX.Play(l => l.MultiCure, pos + Vector3.up * 1.5f);
         FloatingText.Spawn($"{label}!  +{bonus}", pos + Vector3.up * 2.8f, new Color(1f, 0.9f, 0.3f), 1.6f, 30);

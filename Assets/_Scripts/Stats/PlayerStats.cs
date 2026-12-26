@@ -7,19 +7,20 @@ public enum StatType {
     InfectionTaken,
     RecoveryRate,
     MaxHealth,
-    PotionRadius,
-    ThrowRange,
-    PotionCooldown,
-    PotionCapacity,
+    ContactArea,
+    Range,
+    AttackSpeed,
+    CurePower,
+    MiracleChance,
     CoinMultiplier,
     LootChance,
+    Luck,
     PickupRadius,
     CureBounty,
     VillagerInfectionMultiplier,
     InfectedSpeedMultiplier,
     ChainCureRadius,
     VaccineDuration,
-    WaveStartPotions,
 }
 
 public enum TimedEffect {
@@ -64,19 +65,20 @@ public class PlayerStats {
         _stats[StatType.InfectionTaken] = new Stat(1f, 0.15f, 5f);
         _stats[StatType.RecoveryRate] = new Stat(0.12f, 0f, 5f);
         _stats[StatType.MaxHealth] = new Stat(3f, 1f, 12f);
-        _stats[StatType.PotionRadius] = new Stat(3.5f, 1f, 15f);
-        _stats[StatType.ThrowRange] = new Stat(12f, 4f, 40f);
-        _stats[StatType.PotionCooldown] = new Stat(1.2f, 0.15f, 10f);
-        _stats[StatType.PotionCapacity] = new Stat(5f, 1f, 50f);
+        _stats[StatType.ContactArea] = new Stat(1f, 0.5f, 2.5f);
+        _stats[StatType.Range] = new Stat(1f, 0.5f, 2f);
+        _stats[StatType.AttackSpeed] = new Stat(1f, 0.5f, 3f);
+        _stats[StatType.CurePower] = new Stat(1f, 0.5f, 5f);
+        _stats[StatType.MiracleChance] = new Stat(0.03f, 0f, 0.6f);
         _stats[StatType.CoinMultiplier] = new Stat(1f, 0.1f, 10f);
-        _stats[StatType.LootChance] = new Stat(0.35f, 0f, 1f);
+        _stats[StatType.LootChance] = new Stat(0.2f, 0f, 1f);
+        _stats[StatType.Luck] = new Stat(0f, -50f, 200f);
         _stats[StatType.PickupRadius] = new Stat(1.6f, 0.5f, 15f);
-        _stats[StatType.CureBounty] = new Stat(3f, 0f, 100f);
+        _stats[StatType.CureBounty] = new Stat(2f, 0f, 100f);
         _stats[StatType.VillagerInfectionMultiplier] = new Stat(1f, 0.1f, 5f);
         _stats[StatType.InfectedSpeedMultiplier] = new Stat(1f, 0.3f, 3f);
         _stats[StatType.ChainCureRadius] = new Stat(0f, 0f, 10f);
         _stats[StatType.VaccineDuration] = new Stat(0f, 0f, 600f);
-        _stats[StatType.WaveStartPotions] = new Stat(0f, 0f, 20f);
     }
 
     public float Get(StatType type) {
@@ -88,8 +90,8 @@ public class PlayerStats {
             case StatType.CoinMultiplier:
                 if (HasEffect(TimedEffect.DoubleCoins)) value *= 2f;
                 break;
-            case StatType.PotionCooldown:
-                if (HasEffect(TimedEffect.RapidFire)) value *= 0.3f;
+            case StatType.AttackSpeed:
+                if (HasEffect(TimedEffect.RapidFire)) value *= 2f;
                 break;
         }
         return value;

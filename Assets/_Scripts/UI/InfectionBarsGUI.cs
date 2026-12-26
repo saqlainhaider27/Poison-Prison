@@ -5,6 +5,8 @@ public class InfectionBarsGUI : MonoBehaviour {
     private const float BAR_HEIGHT = 7f;
     private static readonly Vector3 HEAD_OFFSET = new Vector3(0f, 2.3f, 0f);
 
+    private static readonly Color ResistanceColor = new Color(0.95f, 0.45f, 0.25f);
+
     private GUIStyle _alertStyle;
 
     private void OnGUI() {
@@ -21,7 +23,8 @@ public class InfectionBarsGUI : MonoBehaviour {
 
         foreach (Uninfected v in Uninfected.AllHealthy) {
             if (v.InfectionProgress > 0.01f) {
-                DrawBar(cam, v.transform.position + HEAD_OFFSET, v.InfectionProgress);
+                DrawBar(cam, v.transform.position + HEAD_OFFSET, v.InfectionProgress,
+                    Color.Lerp(new Color(1f, 0.9f, 0.2f), new Color(0.5f, 1f, 0.1f), v.InfectionProgress));
             }
             else if (v.IsImmune) {
                 DrawDot(cam, v.transform.position + HEAD_OFFSET, new Color(0.4f, 0.8f, 1f, 0.9f));
@@ -40,6 +43,9 @@ public class InfectionBarsGUI : MonoBehaviour {
         foreach (Infected inf in Infected.AllInfected) {
             Vector3 sp = cam.WorldToScreenPoint(inf.transform.position + HEAD_OFFSET);
             if (sp.z <= 0f) continue;
+            if (!inf.IsPatientZero && inf.Resistance < inf.MaxResistance) {
+                DrawBar(cam, inf.transform.position + HEAD_OFFSET, inf.Resistance / inf.MaxResistance, ResistanceColor);
+            }
             if (inf.IsPatientZero) {
                 GUI.Label(new Rect(sp.x - 40, Screen.height - sp.y - 48, 80, 30), "ZERO", _alertStyle);
             }
@@ -52,7 +58,7 @@ public class InfectionBarsGUI : MonoBehaviour {
         }
     }
 
-    private static void DrawBar(Camera cam, Vector3 world, float value) {
+    private static void DrawBar(Camera cam, Vector3 world, float value, Color color) {
         Vector3 sp = cam.WorldToScreenPoint(world);
         if (sp.z <= 0f) return;
         float x = sp.x - BAR_WIDTH * 0.5f;
@@ -60,7 +66,7 @@ public class InfectionBarsGUI : MonoBehaviour {
         Color old = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.7f);
         GUI.DrawTexture(new Rect(x - 1, y - 1, BAR_WIDTH + 2, BAR_HEIGHT + 2), Texture2D.whiteTexture);
-        GUI.color = Color.Lerp(new Color(1f, 0.9f, 0.2f), new Color(0.5f, 1f, 0.1f), value);
+        GUI.color = color;
         GUI.DrawTexture(new Rect(x, y, BAR_WIDTH * Mathf.Clamp01(value), BAR_HEIGHT), Texture2D.whiteTexture);
         GUI.color = old;
     }

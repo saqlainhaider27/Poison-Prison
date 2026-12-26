@@ -1,30 +1,14 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
-public enum Rarity { Common, Rare, Epic }
-
-public class ConsumableDef {
-    public ConsumableType Type;
-    public string Name;
-    public string Description;
-    public int Price;
-    public string Hotkey;
-    public Color Color;
-}
-
-public class UpgradeDef {
+public class RelicDef {
     public string Id;
     public string Name;
     public string Description;
-    public int BaseCost;
-    public float CostGrowth = 1.5f;
-    public int MaxLevel = 5;
+    public Rarity Rarity;
+    public int Max = 1;
+    // Null for relics whose effect is checked where it happens.
     public Action Apply;
-
-    public int CostForLevel(int currentLevel) {
-        return Mathf.RoundToInt(BaseCost * Mathf.Pow(CostGrowth, currentLevel));
-    }
 }
 
 public class BuffDef {
@@ -36,99 +20,118 @@ public class BuffDef {
     public Action Apply;
 }
 
+// Relics that do more than change a stat.
+public static class Relic {
+    public const string SecondOpinion = "opinion";
+    public const string LoadedSaddlebag = "saddlebag";
+    public const string BarbersPole = "barber";
+    public const string PressureGauge = "gauge";
+    public const string TownCrier = "crier";
+    public const string CopperWiring = "copper";
+    public const string FieldHospital = "hospital";
+    public const string BorrowedTime = "borrowed";
+    public const string SilverTongue = "tongue";
+    public const string HeartOfTheVillage = "villageheart";
+    public const string HourglassOfMercy = "hourglass";
+    public const string Ambidexterity = "ambidexterity";
+    public const string SaintsBones = "bones";
+    public const string TheFirstCure = "firstcure";
+}
+
+public static class Blessing {
+    public const string BedsideManner = "bedside";
+    public const string FieldMedic = "medic";
+    public const string Specialist = "specialist";
+    public const string Overdose = "overdose";
+    public const string GuardianAngel = "angel";
+}
+
 public static class ItemCatalog {
     private static PlayerStats S => PlayerStats.Instance;
 
-    public static readonly List<ConsumableDef> Consumables = new List<ConsumableDef> {
-        new ConsumableDef { Type = ConsumableType.SplashPotion, Name = "Splash Potion", Price = 12, Hotkey = "LMB",
-            Description = "Throw at the cursor. Cures infected villagers in the splash (not patient zero).", Color = new Color(1f, 0.58f, 0.18f) },
-        new ConsumableDef { Type = ConsumableType.Antidote, Name = "Antidote", Price = 20, Hotkey = "1",
-            Description = "Clears your infection and restores 1 heart.", Color = new Color(0.4f, 0.7f, 1f) },
-        new ConsumableDef { Type = ConsumableType.SpeedTonic, Name = "Speed Tonic", Price = 15, Hotkey = "2",
-            Description = "+40% move speed for 8 seconds.", Color = new Color(1f, 0.85f, 0.2f) },
-        new ConsumableDef { Type = ConsumableType.GarlicWard, Name = "Garlic Ward", Price = 25, Hotkey = "3",
-            Description = "Immune to infection for 6 seconds.", Color = new Color(0.95f, 0.95f, 0.85f) },
-        new ConsumableDef { Type = ConsumableType.CalmingBell, Name = "Calming Bell", Price = 30, Hotkey = "4",
-            Description = "Stuns every infected within 12m for 4 seconds.", Color = new Color(0.8f, 0.5f, 1f) },
-    };
+    private static void AddHeart() {
+        S.AddFlat(StatType.MaxHealth, 1f);
+        if (Player.Exists) Player.Instance.SyncMaxHealth(1);
+    }
 
-    public static ConsumableDef GetConsumable(ConsumableType type) => Consumables.Find(c => c.Type == type);
+    private static RelicDef R(string id, string name, Rarity rarity, int max, string description, Action apply = null) =>
+        new RelicDef { Id = id, Name = name, Rarity = rarity, Max = max, Description = description, Apply = apply };
 
-    public static readonly List<UpgradeDef> Upgrades = new List<UpgradeDef> {
-        new UpgradeDef { Id = "boots", Name = "Running Boots", Description = "+8% move speed", BaseCost = 20,
-            Apply = () => S.AddPercent(StatType.MoveSpeed, 0.08f) },
-        new UpgradeDef { Id = "mask", Name = "Plague Mask", Description = "-10% infection taken", BaseCost = 25,
-            Apply = () => S.AddPercent(StatType.InfectionTaken, -0.10f) },
-        new UpgradeDef { Id = "immune", Name = "Herbal Diet", Description = "+30% infection recovery", BaseCost = 18,
-            Apply = () => S.AddPercent(StatType.RecoveryRate, 0.30f) },
-        new UpgradeDef { Id = "heart", Name = "Strong Constitution", Description = "+1 max heart", BaseCost = 45, CostGrowth = 1.8f, MaxLevel = 4,
-            Apply = () => { S.AddFlat(StatType.MaxHealth, 1f); if (Player.Exists) Player.Instance.SyncMaxHealth(1); } },
-        new UpgradeDef { Id = "flask", Name = "Bigger Flasks", Description = "+15% splash radius", BaseCost = 22,
-            Apply = () => S.AddPercent(StatType.PotionRadius, 0.15f) },
-        new UpgradeDef { Id = "arm", Name = "Throwing Arm", Description = "+15% throw range", BaseCost = 15,
-            Apply = () => S.AddPercent(StatType.ThrowRange, 0.15f) },
-        new UpgradeDef { Id = "hands", Name = "Quick Hands", Description = "-12% potion cooldown", BaseCost = 20,
-            Apply = () => S.AddPercent(StatType.PotionCooldown, -0.12f) },
-        new UpgradeDef { Id = "satchel", Name = "Potion Satchel", Description = "+2 potion capacity", BaseCost = 18,
-            Apply = () => S.AddFlat(StatType.PotionCapacity, 2f) },
-        new UpgradeDef { Id = "greed", Name = "Merchant's Ledger", Description = "+10% coins earned", BaseCost = 30,
-            Apply = () => S.AddPercent(StatType.CoinMultiplier, 0.10f) },
-        new UpgradeDef { Id = "luck", Name = "Rabbit's Foot", Description = "+6% loot drop chance", BaseCost = 25,
-            Apply = () => S.AddFlat(StatType.LootChance, 0.06f) },
-        new UpgradeDef { Id = "magnet", Name = "Lodestone", Description = "+0.8m pickup radius", BaseCost = 12,
-            Apply = () => S.AddFlat(StatType.PickupRadius, 0.8f) },
-        new UpgradeDef { Id = "quarantine", Name = "Quarantine Signs", Description = "Villagers get infected 8% slower", BaseCost = 28,
-            Apply = () => S.AddPercent(StatType.VillagerInfectionMultiplier, -0.08f) },
+    private static BuffDef B(string id, string name, Rarity rarity, string description, Action apply = null, int max = 99) =>
+        new BuffDef { Id = id, Name = name, Rarity = rarity, Description = description, Apply = apply, MaxStacks = max };
+
+    public static readonly List<RelicDef> Relics = new List<RelicDef> {
+        R("boots", "Running Boots", Rarity.Common, 5, "+6% move speed", () => S.AddPercent(StatType.MoveSpeed, 0.06f)),
+        R("mask", "Plague Mask", Rarity.Common, 5, "-7% infection taken", () => S.AddPercent(StatType.InfectionTaken, -0.07f)),
+        R("diet", "Herbal Diet", Rarity.Common, 5, "+25% infection recovery", () => S.AddPercent(StatType.RecoveryRate, 0.25f)),
+        R("glove", "Throwing Glove", Rarity.Common, 5, "+8% weapon range", () => S.AddPercent(StatType.Range, 0.08f)),
+        R("flask", "Wide-Neck Flask", Rarity.Common, 5, "+8% contact area", () => S.AddPercent(StatType.ContactArea, 0.08f)),
+        R("buckle", "Quick Buckle", Rarity.Common, 5, "+6% attack speed", () => S.AddPercent(StatType.AttackSpeed, 0.06f)),
+        R("notes", "Doctor's Notes", Rarity.Common, 5, "+7% cure power", () => S.AddPercent(StatType.CurePower, 0.07f)),
+        R("lodestone", "Lodestone", Rarity.Common, 4, "+0.8m pickup radius", () => S.AddFlat(StatType.PickupRadius, 0.8f)),
+        R("ledger", "Merchant's Ledger", Rarity.Common, 5, "+8% coins earned", () => S.AddPercent(StatType.CoinMultiplier, 0.08f)),
+        R("rabbit", "Rabbit's Foot", Rarity.Common, 5, "+6 luck: better rarities and more drops", () => S.AddFlat(StatType.Luck, 6f)),
+
+        R("constitution", "Strong Constitution", Rarity.Rare, 4, "+1 max heart", AddHeart),
+        R("quarantine", "Quarantine Signs", Rarity.Rare, 4, "Villagers are infected 10% slower", () => S.AddPercent(StatType.VillagerInfectionMultiplier, -0.10f)),
+        R("horseshoe", "Lucky Horseshoe", Rarity.Rare, 4, "+6% chance of a miracle cure", () => S.AddFlat(StatType.MiracleChance, 0.06f)),
+        R(Relic.SecondOpinion, "Second Opinion", Rarity.Rare, 3, "+15% cure power against Brutes"),
+        R(Relic.LoadedSaddlebag, "Loaded Saddlebag", Rarity.Rare, 2, "The shop shows 1 extra relic"),
+        R(Relic.BarbersPole, "Barber's Pole", Rarity.Rare, 3, "Touch weapons reach 0.6m further"),
+        R(Relic.PressureGauge, "Pressure Gauge", Rarity.Rare, 1, "After every 8th attack, a weapon fires again at once"),
+        R(Relic.TownCrier, "Town Crier", Rarity.Rare, 1, "Fleeing villagers within 12m run towards you"),
+
+        R("beak", "Plague Doctor's Beak", Rarity.Epic, 2, "-20% infection taken, +10% cure power", () => {
+            S.AddPercent(StatType.InfectionTaken, -0.20f);
+            S.AddPercent(StatType.CurePower, 0.10f);
+        }),
+        R(Relic.CopperWiring, "Copper Wiring", Rarity.Epic, 2, "Sparks jump to 1 more infected"),
+        R("serum", "Growth Serum", Rarity.Epic, 2, "+20% contact area, -5% attack speed", () => {
+            S.AddPercent(StatType.ContactArea, 0.20f);
+            S.AddPercent(StatType.AttackSpeed, -0.05f);
+        }),
+        R(Relic.FieldHospital, "Field Hospital", Rarity.Epic, 1, "Stand still for 1s: villagers within 4m cannot be infected"),
+        R(Relic.BorrowedTime, "Borrowed Time", Rarity.Epic, 1, "Each cure cuts 0.1s from every weapon's cooldown"),
+        R(Relic.SilverTongue, "Silver Tongue", Rarity.Epic, 1, "Rerolls cost half"),
+
+        R(Relic.HeartOfTheVillage, "Heart of the Village", Rarity.Legendary, 1, "+3% cure power for every 2 healthy villagers"),
+        R(Relic.HourglassOfMercy, "Hourglass of Mercy", Rarity.Legendary, 1, "Once per wave, at 40% outbreak, every infected freezes for 3s"),
+        R(Relic.Ambidexterity, "Ambidexterity", Rarity.Legendary, 1, "Weapons in slots 1 and 5 attack twice"),
+        R(Relic.SaintsBones, "Saint's Bones", Rarity.Legendary, 1, "Once per run, come back with full hearts"),
+
+        R(Relic.TheFirstCure, "The First Cure", Rarity.Mythic, 1, "Each cure also takes 30% resistance off the nearest infected"),
     };
 
     public static readonly List<BuffDef> Buffs = new List<BuffDef> {
-        new BuffDef { Id = "swift", Name = "Swift Feet", Rarity = Rarity.Common, Description = "+10% move speed",
-            Apply = () => S.AddPercent(StatType.MoveSpeed, 0.10f) },
-        new BuffDef { Id = "skin", Name = "Thick Skin", Rarity = Rarity.Common, Description = "-12% infection taken",
-            Apply = () => S.AddPercent(StatType.InfectionTaken, -0.12f) },
-        new BuffDef { Id = "breath", Name = "Deep Breaths", Rarity = Rarity.Common, Description = "+40% infection recovery",
-            Apply = () => S.AddPercent(StatType.RecoveryRate, 0.40f) },
-        new BuffDef { Id = "pocket", Name = "Pocket Change", Rarity = Rarity.Common, Description = "+15% coins earned",
-            Apply = () => S.AddPercent(StatType.CoinMultiplier, 0.15f) },
-        new BuffDef { Id = "spare", Name = "Spare Flasks", Rarity = Rarity.Common, Description = "+1 potion capacity and +2 potions now",
-            Apply = () => { S.AddFlat(StatType.PotionCapacity, 1f); Inventory.Instance.Add(ConsumableType.SplashPotion, 2); } },
-        new BuffDef { Id = "stash", Name = "Hidden Stash", Rarity = Rarity.Common, Description = "Gain 25 coins",
-            Apply = () => Wallet.Instance.Earn(25) },
-        new BuffDef { Id = "magnet", Name = "Sticky Fingers", Rarity = Rarity.Common, Description = "+1m pickup radius",
-            Apply = () => S.AddFlat(StatType.PickupRadius, 1f) },
+        B("swift", "Swift Feet", Rarity.Common, "+8% move speed", () => S.AddPercent(StatType.MoveSpeed, 0.08f)),
+        B("skin", "Thick Skin", Rarity.Common, "-10% infection taken", () => S.AddPercent(StatType.InfectionTaken, -0.10f)),
+        B("breath", "Deep Breaths", Rarity.Common, "+40% infection recovery", () => S.AddPercent(StatType.RecoveryRate, 0.40f)),
+        B("pocket", "Pocket Change", Rarity.Common, "+12% coins earned", () => S.AddPercent(StatType.CoinMultiplier, 0.12f)),
+        B("stash", "Hidden Stash", Rarity.Common, "Gain 30 coins", () => Wallet.Instance.Earn(30)),
+        B("magnet", "Sticky Fingers", Rarity.Common, "+1m pickup radius", () => S.AddFlat(StatType.PickupRadius, 1f)),
+        B("steady", "Steady Hands", Rarity.Common, "+8% cure power", () => S.AddPercent(StatType.CurePower, 0.08f)),
+        B("eyes", "Keen Eyes", Rarity.Common, "+10% weapon range", () => S.AddPercent(StatType.Range, 0.10f)),
 
-        new BuffDef { Id = "alchemist", Name = "Alchemist", Rarity = Rarity.Rare, Description = "+30% splash radius",
-            Apply = () => S.AddPercent(StatType.PotionRadius, 0.30f) },
-        new BuffDef { Id = "bounty", Name = "Bounty Hunter", Rarity = Rarity.Rare, Description = "+3 coins per villager cured",
-            Apply = () => S.AddFlat(StatType.CureBounty, 3f) },
-        new BuffDef { Id = "longarm", Name = "Long Arm", Rarity = Rarity.Rare, Description = "+30% throw range",
-            Apply = () => S.AddPercent(StatType.ThrowRange, 0.30f) },
-        new BuffDef { Id = "herd", Name = "Herd Immunity", Rarity = Rarity.Rare, Description = "Villagers get infected 20% slower",
-            Apply = () => S.AddPercent(StatType.VillagerInfectionMultiplier, -0.20f) },
-        new BuffDef { Id = "lucky", Name = "Four-Leaf Clover", Rarity = Rarity.Rare, Description = "+15% loot drop chance",
-            Apply = () => S.AddFlat(StatType.LootChance, 0.15f) },
-        new BuffDef { Id = "fasthands", Name = "Juggler", Rarity = Rarity.Rare, Description = "-25% potion cooldown",
-            Apply = () => S.AddPercent(StatType.PotionCooldown, -0.25f) },
-        new BuffDef { Id = "brewer", Name = "Field Brewer", Rarity = Rarity.Rare, Description = "Start each wave with +2 free potions",
-            Apply = () => S.AddFlat(StatType.WaveStartPotions, 2f) },
+        B("alchemist", "Alchemist", Rarity.Rare, "+18% contact area", () => S.AddPercent(StatType.ContactArea, 0.18f)),
+        B("bounty", "Bounty Hunter", Rarity.Rare, "+1 coin per villager cured", () => S.AddFlat(StatType.CureBounty, 1f)),
+        B("juggler", "Juggler", Rarity.Rare, "+14% attack speed", () => S.AddPercent(StatType.AttackSpeed, 0.14f)),
+        B("herd", "Herd Immunity", Rarity.Rare, "Villagers are infected 15% slower", () => S.AddPercent(StatType.VillagerInfectionMultiplier, -0.15f)),
+        B("clover", "Four-Leaf Clover", Rarity.Rare, "+15 luck: better rarities and more drops", () => S.AddFlat(StatType.Luck, 15f)),
+        B(Blessing.BedsideManner, "Bedside Manner", Rarity.Rare, "Cured villagers run faster for 5s", null, 1),
+        B(Blessing.FieldMedic, "Field Medic", Rarity.Rare, "Heal 1 heart at the end of every 3rd wave", null, 3),
 
-        new BuffDef { Id = "heart", Name = "Second Heart", Rarity = Rarity.Epic, Description = "+1 max heart and fully heal", MaxStacks = 3,
-            Apply = () => { S.AddFlat(StatType.MaxHealth, 1f); if (Player.Exists) Player.Instance.Heal(99); } },
-        new BuffDef { Id = "chain", Name = "Chain Reaction", Rarity = Rarity.Epic, Description = "Cured villagers cleanse infected within 2.5m", MaxStacks = 3,
-            Apply = () => S.AddFlat(StatType.ChainCureRadius, 2.5f) },
-        new BuffDef { Id = "vaccine", Name = "Vaccine", Rarity = Rarity.Epic, Description = "Cured villagers are immune for 20s", MaxStacks = 3,
-            Apply = () => S.AddFlat(StatType.VaccineDuration, 20f) },
-        new BuffDef { Id = "sluggish", Name = "Sluggish Strain", Rarity = Rarity.Epic, Description = "Infected move 15% slower", MaxStacks = 3,
-            Apply = () => S.AddPercent(StatType.InfectedSpeedMultiplier, -0.15f) },
-        new BuffDef { Id = "midas", Name = "Midas Touch", Rarity = Rarity.Epic, Description = "+40% coins earned",
-            Apply = () => S.AddPercent(StatType.CoinMultiplier, 0.40f) },
+        B("heart", "Second Heart", Rarity.Epic, "+1 max heart and fully heal", () => {
+            S.AddFlat(StatType.MaxHealth, 1f);
+            if (Player.Exists) Player.Instance.Heal(99);
+        }, 3),
+        B("chain", "Chain Reaction", Rarity.Epic, "Cured villagers release a 2.5m cure burst", () => S.AddFlat(StatType.ChainCureRadius, 2.5f), 3),
+        B("vaccine", "Vaccine", Rarity.Epic, "Cured villagers stay immune for 12s", () => S.AddFlat(StatType.VaccineDuration, 12f), 3),
+        B("sluggish", "Sluggish Strain", Rarity.Epic, "Infected move 12% slower", () => S.AddPercent(StatType.InfectedSpeedMultiplier, -0.12f), 3),
+        B("midas", "Midas Touch", Rarity.Epic, "+30% coins earned", () => S.AddPercent(StatType.CoinMultiplier, 0.30f)),
+        B(Blessing.Specialist, "Specialist", Rarity.Epic, "Your most-carried weapon family gains +25% cure power", null, 3),
+
+        B(Blessing.Overdose, "Overdose", Rarity.Legendary, "Miracle cures splash 4m around the target", null, 1),
+        B(Blessing.GuardianAngel, "Guardian Angel", Rarity.Legendary, "Ignore the first heart lost each wave", null, 1),
+        B("order", "Upgrade Order", Rarity.Legendary, "Raise one random weapon by one rarity", () => Loadout.Instance.RaiseRandom()),
     };
-
-    public static Color RarityColor(Rarity rarity) {
-        switch (rarity) {
-            case Rarity.Rare: return new Color(0.35f, 0.6f, 1f);
-            case Rarity.Epic: return new Color(0.75f, 0.4f, 1f);
-            default: return new Color(0.75f, 0.75f, 0.75f);
-        }
-    }
 }

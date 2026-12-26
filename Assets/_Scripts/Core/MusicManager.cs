@@ -50,6 +50,14 @@ public class MusicManager : MonoBehaviour {
         _game = GameManager.Instance;
         if (_game != null) _game.OnStateChanged += HandleState;
         GameEvents.OnVillagerInfected += HandleInfected;
+    }
+
+    public bool ClipsLoaded => IsLoaded(_calm) && IsLoaded(_tense) && IsLoaded(_intense) && IsLoaded(_shop) && IsLoaded(_ambience);
+
+    private static bool IsLoaded(AudioSource s) => s.clip == null || s.clip.loadState != AudioDataLoadState.Loading;
+
+    public void Begin() {
+        if (_layersStarted) return;
         StartLayers();
         if (_shop.clip != null) _shop.Play();
         if (_ambience.clip != null) _ambience.Play();
@@ -72,8 +80,7 @@ public class MusicManager : MonoBehaviour {
     private void HandleState(GameState state) {
         switch (state) {
             case GameState.Draft:
-            case GameState.Shop:
-                if (_sting.isPlaying) break;
+            case GameState.Victory:
                 PlaySting("sting_win");
                 break;
             case GameState.GameOver:
@@ -99,6 +106,7 @@ public class MusicManager : MonoBehaviour {
     }
 
     private void Update() {
+        if (!_layersStarted) return;
         if (_game == null) _game = GameManager.Instance;
         float dt = Time.unscaledDeltaTime;
         GameState state = _game != null ? _game.State : GameState.Countdown;
@@ -132,6 +140,7 @@ public class MusicManager : MonoBehaviour {
                 break;
             case GameState.Draft:
             case GameState.Shop:
+            case GameState.Victory:
                 shop = Time.unscaledTime >= _stingDuckUntil ? 1f : 0f;
                 Intensity = 0f;
                 break;
