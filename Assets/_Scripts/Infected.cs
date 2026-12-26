@@ -34,6 +34,7 @@ public class Infected : Villager {
     private const float ZERO_SLOW = 0.7f;
     private const float ZERO_SLOW_TIME = 1f;
     private const float PUSH_TIME = 0.2f;
+    private const float LASTING_CURE_TIME = 2f;
 
     private float _lastSawPlayerTime = -100f;
     private Vector3 _lastKnownPlayerPos;
@@ -702,7 +703,8 @@ public class Infected : Villager {
         Villager v = ReplaceWith(VillagePrefabs.UninfectedPrefab);
         if (v is Uninfected healthy && PlayerStats.Instance != null) {
             float vaccine = PlayerStats.Instance.Get(StatType.VaccineDuration);
-            healthy.GrantImmunity(Mathf.Max(1.5f, vaccine));
+            float lasting = Characters.Has(Passive.LastingCure) ? LASTING_CURE_TIME : 0f;
+            healthy.GrantImmunity(Mathf.Max(1.5f, vaccine) + lasting);
         }
         (v as Uninfected)?.ComeRound();
         GameEvents.RaiseVillagerCured(pos, fromChain, variant);

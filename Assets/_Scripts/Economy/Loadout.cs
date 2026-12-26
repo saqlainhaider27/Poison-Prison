@@ -42,7 +42,7 @@ public class Loadout {
     public bool IsFull => _weapons.Count >= MAX_WEAPONS;
     public bool CanSell => _weapons.Count > 1;
 
-    public static int PriceOf(WeaponItem item, int wave) => Rarities.Price(item.Rarity, wave);
+    public static int PriceOf(WeaponItem item, int wave) => Mathf.RoundToInt(Rarities.Price(item.Rarity, wave) * Characters.WeaponPriceMultiplier);
     public static int SellValueOf(WeaponItem item, int wave) => PriceOf(item, wave) / 2;
 
     private int FindMatch(WeaponItem item, int except = -1) {
@@ -121,6 +121,12 @@ public class Loadout {
             if (n + 1 > counts[top]) top = w.Def.Family;
         }
         return top;
+    }
+
+    public void Set(WeaponItem[] weapons) {
+        _weapons.Clear();
+        _weapons.AddRange(weapons);
+        OnChanged?.Invoke();
     }
 
     public string[] Snapshot() {

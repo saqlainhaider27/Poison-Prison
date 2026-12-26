@@ -39,7 +39,7 @@ public static class Rarities {
         return Rarity.Common;
     }
 
-    public static int Price(Rarity rarity, int wave) => Mathf.RoundToInt(Prices[(int)rarity] * (1f + PRICE_GROWTH * Mathf.Max(0, wave - 1)));
+    public static int Price(Rarity rarity, int wave) => Mathf.RoundToInt(Prices[(int)rarity] * (1f + PRICE_GROWTH * Mathf.Max(0, wave - 1)) * Characters.PriceMultiplier);
 
     public static float CureMultiplier(int steps) => Mathf.Pow(CURE_PER_STEP, steps);
     public static float CooldownMultiplier(int steps) => Mathf.Pow(COOLDOWN_PER_STEP, steps);

@@ -5,6 +5,7 @@ public class Player : Singleton<Player>, IInfectable {
     private const float IDLE_SPEED = 0f;
     private const float HIT_INVULNERABILITY = 2.5f;
     private const float KNOCKBACK_RADIUS = 4.5f;
+    private const float SHOVE_DISTANCE = 5f;
     public const float HOSPITAL_RADIUS = 4f;
     private const float HOSPITAL_DELAY = 1f;
 
@@ -156,6 +157,7 @@ public class Player : Singleton<Player>, IInfectable {
         foreach (Infected inf in Infected.AllInfected) {
             if ((inf.transform.position - transform.position).sqrMagnitude <= KNOCKBACK_RADIUS * KNOCKBACK_RADIUS) {
                 inf.Stun(2f);
+                if (Characters.Has(Passive.BigShove)) inf.Push(inf.transform.position - transform.position, SHOVE_DISTANCE);
             }
         }
         OnHealthChanged?.Invoke();

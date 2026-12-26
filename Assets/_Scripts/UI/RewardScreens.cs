@@ -71,6 +71,7 @@ public class RewardScreens {
     private readonly List<Card> _weapons = new List<Card>();
     private readonly List<RelicRow> _relics = new List<RelicRow>();
     private Text _build;
+    private Text _buildTitle;
 
     private Loadout Loadout => Loadout.Instance;
     private RunProgress Run => RunProgress.Instance;
@@ -254,8 +255,8 @@ public class RewardScreens {
             _relics.Add(BuildRelicRow(column, () => Offers.Instance.TryBuyRelic(index)));
         }
 
-        Text title = Title("BuildTitle", _shop.Frame, "Your run", 30, TextAnchor.MiddleLeft, InkLight);
-        TopLeft(title.rectTransform, PAD + leftWidth + 32f, top, 400, 42);
+        _buildTitle = Title("BuildTitle", _shop.Frame, "", 30, TextAnchor.MiddleLeft, InkLight);
+        TopLeft(_buildTitle.rectTransform, PAD + leftWidth + 32f, top, 400, 42);
         Image build = SkinPanel("BuildPanel", _shop.Frame, k => k.Parchment, new Color(0, 0, 0, 0.3f), 1.2f);
         TopLeft(build.rectTransform, PAD + leftWidth + 24f, -162, INNER - leftWidth - 24f, listHeight);
         _build = InkLabel("Build", build.transform, "", 19, TextAnchor.UpperLeft);
@@ -411,13 +412,14 @@ public class RewardScreens {
             row.Cost.text = $"{price}";
             row.Button.interactable = Wallet.Instance.CanAfford(price);
         }
+        _buildTitle.text = Characters.Current.Name;
         _build.text = DescribeRun();
     }
 
     private string DescribeRun() {
         PlayerStats s = PlayerStats.Instance;
         var sb = new StringBuilder();
-        sb.Append("<size=22>Stats</size>\n");
+        sb.Append($"{Characters.Current.PassiveText}\n\n<size=22>Stats</size>\n");
         sb.Append($"<color={Muted}>Hearts</color> {(Player.Exists ? Player.Instance.Health : 0)}/{s.GetInt(StatType.MaxHealth)}    ");
         sb.Append($"<color={Muted}>Speed</color> {s.Get(StatType.MoveSpeed):0.#}    <color={Muted}>Luck</color> {s.Get(StatType.Luck):0}\n");
         sb.Append($"<color={Muted}>Cure power</color> {Percent(StatType.CurePower)}    <color={Muted}>Attack speed</color> {Percent(StatType.AttackSpeed)}\n");

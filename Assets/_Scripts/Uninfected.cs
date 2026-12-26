@@ -496,7 +496,7 @@ public class Uninfected : Villager, IInfectable {
             return;
         }
         float multiplier = PlayerStats.Instance != null ? PlayerStats.Instance.Get(StatType.VillagerInfectionMultiplier) : 1f;
-        InfectionProgress += amount * multiplier;
+        InfectionProgress += amount * multiplier * CharacterPassives.VillagerInfection(transform.position);
         _lastInfectedTime = Time.time;
         if (InfectionProgress >= 1f) {
             BecomeInfected();

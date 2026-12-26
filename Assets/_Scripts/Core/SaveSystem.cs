@@ -11,6 +11,7 @@ public static class SaveSystem {
     private const int VERSION = 3;
 
     public class RunSnapshot {
+        public string Character = "";
         public int Wave = 1;
         public int Coins;
         public int TotalEarned;
@@ -119,11 +120,30 @@ public static class SaveSystem {
         }
     }
 
+    public static string SelectedCharacter {
+        get => Get("characters.selected", "");
+        set {
+            Set("characters.selected", value);
+            Flush();
+        }
+    }
+
+    public static int UnlockedCharacters {
+        get => Get("characters.unlocked", 1);
+        set {
+            Set("characters.unlocked", value);
+            Flush();
+        }
+    }
+
+    public static int BestWaveOf(string character) => Get("characters.best." + character, 0);
+
     public static bool HasRun => Get("run.active", false);
 
     public static RunSnapshot LoadRun() {
         if (!HasRun) return null;
         return new RunSnapshot {
+            Character = Get("run.character", ""),
             Wave = Mathf.Max(1, Get("run.wave", 1)),
             Coins = Get("run.coins", 0),
             TotalEarned = Get("run.totalEarned", 0),
@@ -146,6 +166,7 @@ public static class SaveSystem {
     public static void SaveRun(RunSnapshot s) {
         if (s == null) return;
         Set("run.active", true);
+        Set("run.character", s.Character ?? "");
         Set("run.wave", s.Wave);
         Set("run.coins", s.Coins);
         Set("run.totalEarned", s.TotalEarned);
@@ -166,7 +187,7 @@ public static class SaveSystem {
     }
 
     public static void ClearRun() {
-        foreach (string k in new[] { "run.active", "run.wave", "run.coins", "run.totalEarned", "run.health", "run.cured", "run.bestCombo",
+        foreach (string k in new[] { "run.active", "run.character", "run.wave", "run.coins", "run.totalEarned", "run.health", "run.cured", "run.bestCombo",
                      "run.inventory", "run.weapons", "run.upgradeIds", "run.upgradeLevels", "run.relicIds", "run.relicCounts", "run.shopRelics", "run.reviveUsed", "run.buffIds", "run.buffStacks", "run.savedAt", "run.inShop", "run.result" }) {
             Delete(k);
         }
@@ -184,12 +205,13 @@ public static class SaveSystem {
         };
     }
 
-    public static bool RecordRunEnd(int wavesSurvived, int cured, int coins, int bestCombo, bool won) {
+    public static bool RecordRunEnd(int wavesSurvived, int cured, int coins, int bestCombo, bool won, string character) {
         Records r = GetRecords();
         bool newBest = wavesSurvived > r.BestWave;
         Set("stats.bestWave", Mathf.Max(r.BestWave, wavesSurvived));
         Set("stats.totalCured", r.TotalCured + Mathf.Max(0, cured));
         Set("stats.totalCoins", r.TotalCoins + Mathf.Max(0, coins));
+        Set("characters.best." + character, Mathf.Max(BestWaveOf(character), wavesSurvived));
         Set("stats.runs", r.RunsPlayed + 1);
         if (won) Set("stats.runsWon", r.RunsWon + 1);
         Set("stats.bestCombo", Mathf.Max(r.BestCombo, bestCombo));

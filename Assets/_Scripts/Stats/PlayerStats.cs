@@ -85,6 +85,7 @@ public class PlayerStats {
         float value = _stats[type].Value;
         switch (type) {
             case StatType.MoveSpeed:
+                value *= CharacterPassives.Speed;
                 if (HasEffect(TimedEffect.SpeedBurst)) value *= 1.4f;
                 break;
             case StatType.CoinMultiplier:

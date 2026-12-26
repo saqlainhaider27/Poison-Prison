@@ -34,6 +34,9 @@ public class MainMenu : MonoBehaviour {
     private Vector3 _orbitCenter;
     private float _orbitAngle;
     private bool _leaving;
+    private CharacterSelect _characters;
+    private float _closeUp;
+    private Tween _closeUpTween;
     private bool _shown;
 
     private GameManager _gm;
@@ -73,6 +76,10 @@ public class MainMenu : MonoBehaviour {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) CloseConfirm();
             return;
         }
+        if (_characters != null && _characters.IsOpen) {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) CloseCharacters();
+            return;
+        }
         if (SettingsMenu.IsOpen || EventSystem.current == null) return;
         if (MenuNav.WantsSelection() && EventSystem.current.currentSelectedGameObject == null && _firstButton != null) {
             EventSystem.current.SetSelectedGameObject(_firstButton.gameObject);
@@ -83,7 +90,14 @@ public class MainMenu : MonoBehaviour {
         if (_menuCam == null) return;
         float a = _orbitAngle * Mathf.Deg2Rad;
         Vector3 pos = _orbitCenter + new Vector3(Mathf.Cos(a) * 30f, 17f, Mathf.Sin(a) * 30f);
-        _menuCam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(_orbitCenter + Vector3.up * 1.5f - pos));
+        Quaternion look = Quaternion.LookRotation(_orbitCenter + Vector3.up * 1.5f - pos);
+        if (_closeUp > 0f && Player.Exists) {
+            Transform player = Player.Instance.transform;
+            Vector3 near = player.position + player.forward * 4.2f + Vector3.up * 1.7f;
+            pos = Vector3.Lerp(pos, near, _closeUp);
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(player.position + Vector3.up * 0.95f - near), _closeUp);
+        }
+        _menuCam.transform.SetPositionAndRotation(pos, look);
     }
 
     private void SetupCamera() {
@@ -145,6 +159,7 @@ public class MainMenu : MonoBehaviour {
         Text version = CreateLabel("Version", _root, $"v{Application.version}", 22, TextAnchor.LowerLeft, new Color(Cream.r, Cream.g, Cream.b, 0.6f));
         _footer = version.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(28, 20), new Vector2(400, 34));
 
+        _characters = new CharacterSelect(_root, BeginNewRun, CloseCharacters);
         BuildConfirm();
     }
 
@@ -160,7 +175,12 @@ public class MainMenu : MonoBehaviour {
             sub.rectTransform.offsetMin = new Vector2(20, 8);
             sub.rectTransform.offsetMax = new Vector2(-26, -4);
         }
-        MenuButton("New Game", hasRun ? ButtonStyle.Wood : ButtonStyle.Red, NewGame, ref y);
+        Button newGame = MenuButton("New Game", hasRun ? ButtonStyle.Wood : ButtonStyle.Red, NewGame, ref y);
+        Text count = CreateLabel("Sub", newGame.transform, $"{Characters.UnlockedCount}/{Characters.All.Count} characters", 20, TextAnchor.MiddleRight, hasRun && Skinned ? Ink : new Color(1f, 0.92f, 0.8f, 0.85f));
+        if (hasRun && Skinned) NoShadow(count);
+        count.rectTransform.Stretch();
+        count.rectTransform.offsetMin = new Vector2(20, 8);
+        count.rectTransform.offsetMax = new Vector2(-26, -4);
         MenuButton("Settings", ButtonStyle.Wood, OpenSettings, ref y);
         if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) {
             MenuButton("Quit", ButtonStyle.Wood, GameManager.QuitGame, ref y);
@@ -211,7 +231,7 @@ public class MainMenu : MonoBehaviour {
         Text msg = CreateLabel("Message", window.transform, "Start a new run?\n<size=24>Your saved run will be lost.</size>", 36, TextAnchor.MiddleCenter, Cream);
         msg.supportRichText = true;
         msg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -50), new Vector2(680, 150));
-        Button yes = CreateButton("Yes", window.transform, "New run", 32, () => { CloseConfirm(); BeginNewRun(); }, out _, ButtonStyle.Red, 0.6f);
+        Button yes = CreateButton("Yes", window.transform, "New run", 32, () => { CloseConfirm(); OpenCharacters(); }, out _, ButtonStyle.Red, 0.6f);
         yes.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-170, 44), new Vector2(300, 90));
         Button no = CreateButton("No", window.transform, "Cancel", 32, CloseConfirm, out _, ButtonStyle.Wood, 0.6f);
         no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(170, 44), new Vector2(300, 90));
@@ -304,7 +324,37 @@ public class MainMenu : MonoBehaviour {
             Tweens.ShowScreen(_confirm, _confirmWindow);
             return;
         }
-        BeginNewRun();
+        OpenCharacters();
+    }
+
+    private void OpenCharacters() {
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        // Faces the sun for the close-up; starting a run places the player again.
+        if (Player.Exists) Player.Instance.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+        ShowMenu(false);
+        ZoomTo(1f);
+        _characters.Open();
+    }
+
+    private void CloseCharacters() {
+        if (_leaving) return;
+        _characters.Close();
+        ZoomTo(0f);
+        ShowMenu(true);
+    }
+
+    private void ZoomTo(float closeUp) {
+        _closeUpTween?.Kill();
+        _closeUpTween = DOTween.To(() => _closeUp, v => _closeUp = v, closeUp, 0.9f).SetEase(Ease.InOutCubic).SetUpdate(true).SetLink(gameObject);
+    }
+
+    private void ShowMenu(bool on) {
+        foreach (RectTransform part in new[] { _titleBlock, _buttons, _records, _shade, _footer }) {
+            CanvasGroup g = Tweens.Group(part);
+            g.DOKill();
+            g.DOFade(on ? 1f : 0f, 0.3f).SetUpdate(true);
+            g.blocksRaycasts = on;
+        }
     }
 
     private void BeginNewRun() {
@@ -332,6 +382,7 @@ public class MainMenu : MonoBehaviour {
     private void Leave(Action then) {
         if (_leaving) return;
         _leaving = true;
+        _characters.Close();
         KillLoops();
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         SFX.Play(SFX.WaveStart, 0.6f);

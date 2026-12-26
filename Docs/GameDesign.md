@@ -304,21 +304,21 @@ One new character unlocks each time you clear wave 20, in this order. Father Eli
 | Rosa Delgado | Brew weapons attack 10% faster | `Character_Mexican_Female_01` |
 | Buck Harlan | +1% cure power for every metre to the target | `Character_Hunter_Male_01` |
 | Old Pete | Cures have a 10% chance to dig up 3 coins | `Character_GoldMiner_Male_01` |
-| Clara Whitlock | Pickup radius is doubled | `Character_Traveler_Female_01` |
-| Silas Crane | Shop prices are 12% lower | `Character_Salesman_Male_01` |
-| Willow | Herbal zones last 20% longer | `Character_NativeAmerican_Female_01` |
+| Clara Whitlock | Pickup radius is doubled | `Character_Traveller_Female_01` |
+| Silas Crane | Weapons and relics cost 12% less | `Character_SnakeOilSales_Male_01` |
+| Willow | Herbal weapons attack 15% faster | `Character_NativeAmerican_Female_01` |
 | Mateo Cruz | +15% attack speed for 3s after a cure | `Character_Mexican_Male_01` |
-| Dusty Jack | Can have 3 more seeds planted; seeds burst 25% wider | `Character_GoldMiner_Male_02` |
-| Sergeant Cole | Starts with 2 weapons but gets 1 fewer shop item | `Character_Soldier_Male_01` |
-| Swift Hawk | Moving fills a meter; when full, the next hit is a miracle cure | `Character_NativeAmericanWarrior_Male_01` |
+| Dusty Jack | Herbal weapons have 25% more contact area | `Character_GoldMiner_Male_02` |
+| Sergeant Cole | Starts with 2 weapons, but the shop shows 1 fewer relic | `Character_Soldier_Male_01` |
+| Swift Hawk | After running 25m, the next hit is a miracle cure | `Character_NativeAmericanWarrior_Male_01` |
 | Grandmother Aiyana | Villagers near her (6m) are infected 25% slower | `Character_NativeAmericanElder_Female_01` |
-| Red McGraw | +25% coins, but starts every shop with prices 10% higher | `Character_Bandit_Male_01` |
+| Red McGraw | +25% coins, but weapons and relics cost 10% more | `Character_Bandit_Male_01` |
 | Captain Hargrove | Healthy villagers within 8m help: each gives +2% cure power | `Character_Captain_Male_01` |
 | Tala | The first hit on every target does double cure | `Character_NativeAmericanWarrior_Female_01` |
 | Big Tom | Pushes infected away when he loses a heart | `Character_Thug_Male_01` |
-| Diego Vargas | Helpers and coils work 30% faster | `Character_Mexican_Male_02` |
+| Diego Vargas | Spark weapons attack 30% faster | `Character_Mexican_Male_02` |
 | Grey Wolf | +30% cure power while no infected is within 6m | `Character_NativeAmericanWarrior_Male_02` |
-| Knuckles Malone | Can only carry Touch weapons; Touch set bonuses need 1 fewer weapon | `Character_Thug_Male_02` |
+| Knuckles Malone | Starts with 2 weapons, but only finds Touch weapons (stage 4: Touch set bonuses need 1 fewer weapon) | `Character_Thug_Male_02` |
 | Running Elk | Each cure gives +3% move speed for 5s (max 30%) | `Character_NativeAmericanWarrior_Male_03` |
 | Chief Stone Bear | Starts with a Legendary weapon, but shop weapons cost 20% more | `Character_NativeAmericanChief_Male_01` |
 
@@ -327,7 +327,8 @@ One new character unlocks each time you clear wave 20, in this order. Father Eli
 - A win with any unlocked character unlocks the next one in the list.
 - Locked characters appear as silhouettes, with their name and "Clear wave 20 to unlock".
 - Unlocks and each character's best wave are saved permanently. Losing never removes them.
-- Knuckles Malone's shop only offers Touch weapons.
+- Knuckles Malone is only offered Touch weapons.
+- Until stage 4 adds the 13 missing weapons, 15 characters start with a stand-in from the same family and rarity. Each one switches to its real weapon by itself once that weapon exists.
 
 Resist lowers the infection you take. Luck raises the odds of better rarities and drops.
 
@@ -537,8 +538,8 @@ Moving is the only thing you do during a wave, so mobile play works with one thu
 
 ## Screens
 
-- **Main menu:** adds a Characters button and shows how many of the 21 are unlocked.
-- **Character select:** portrait grid, 3D preview, stat bars, passive and starting weapon.
+- **Main menu:** New Game shows how many of the 21 characters are unlocked and opens the character screen.
+- **Character select:** portrait grid, the 3D character standing in the village, stat bars, passive, starting weapon and best wave.
 - **In game:** hearts, infection bar, wave timer, outbreak bar, coins, minimap, and 5 weapon slots with rarity-coloured frames and cooldown rings. Active synergies show as small icons beside the slots.
 - **After each wave:** 3 free blessings to choose from, 3 weapons for sale, and your 5 weapons with Combine and Sell. An offer that would combine or complete a synergy is pointed out.
 - **Relic shop:** 5 relics, your weapons, relics and blessings owned, all stats, and family progress.

@@ -39,6 +39,7 @@ public class GameManager : MonoBehaviour {
     public int NextWave { get; private set; } = 1;
     public int RunCured { get; private set; }
     public bool NewBestThisRun { get; private set; }
+    public CharacterDef UnlockedCharacter { get; private set; }
     public WaveManager.WaveResult LastWaveResult { get; private set; }
     public List<BuffDef> DraftChoices { get; private set; } = new List<BuffDef>();
     public BuffDef ChosenBuff { get; private set; }
@@ -95,6 +96,9 @@ public class GameManager : MonoBehaviour {
         if (player != null && player.GetComponent<PlayerWeapons>() == null) {
             player.gameObject.AddComponent<PlayerWeapons>();
         }
+        if (player != null && player.GetComponent<CharacterPassives>() == null) {
+            player.gameObject.AddComponent<CharacterPassives>();
+        }
     }
 
     private T GetOrAdd<T>() where T : Component {
@@ -117,6 +121,7 @@ public class GameManager : MonoBehaviour {
 
         Waves.ClearVillage();
         Waves.PrepareMap(1);
+        CharacterModel.Show(Characters.Selected);
         if (showMenu) GetComponent<MainMenu>().Prepare();
 
 #if !UNITY_EDITOR
@@ -175,11 +180,13 @@ public class GameManager : MonoBehaviour {
         SaveSystem.ClearRun();
         NextWave = 1;
         RunCured = 0;
+        Characters.StartRun(Characters.Selected);
     }
 
     public bool ContinueRun() {
         SaveSystem.RunSnapshot run = SaveSystem.LoadRun();
         if (run == null) return false;
+        Characters.StartRun(Characters.Get(run.Character));
         RunProgress.Instance.Restore(SaveSystem.Zip(run.RelicIds, run.RelicCounts), SaveSystem.Zip(run.BuffIds, run.BuffStacks), run.ReviveUsed);
         Wallet.Instance.Restore(run.Coins, run.TotalEarned);
         Loadout.Instance.Restore(run.Weapons);
@@ -205,6 +212,7 @@ public class GameManager : MonoBehaviour {
         WaveManager.WaveResult r = LastWaveResult;
         SaveSystem.SaveRun(new SaveSystem.RunSnapshot {
             InShop = inShop,
+            Character = Characters.Current.Id,
             Result = new[] { r.Wave, r.Survivors, r.Cured, r.SurvivorCoins, r.HealthBonus, r.ClearBonus, r.TotalCoins },
             Wave = NextWave,
             Coins = Wallet.Instance.Coins,
@@ -304,7 +312,8 @@ public class GameManager : MonoBehaviour {
 
     private void RecordEnd(bool won) {
         int best = CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0;
-        NewBestThisRun = SaveSystem.RecordRunEnd(Mathf.Max(0, NextWave - 1), RunCured, Wallet.Instance.TotalEarned, best, won);
+        NewBestThisRun = SaveSystem.RecordRunEnd(Mathf.Max(0, NextWave - 1), RunCured, Wallet.Instance.TotalEarned, best, won, Characters.Current.Id);
+        UnlockedCharacter = won ? Characters.UnlockNext() : null;
     }
 
     public void PickBuff(BuffDef buff) {

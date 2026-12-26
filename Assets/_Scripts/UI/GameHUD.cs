@@ -308,7 +308,9 @@ public class GameHUD : MonoBehaviour {
                 break;
             case GameState.Victory:
                 _victoryStats.text =
-                    $"You survived all {WaveManager.LAST_WAVE} waves.\n\n" +
+                    (_gm.UnlockedCharacter != null
+                        ? $"<color=#3f7a1e><b>New character: {_gm.UnlockedCharacter.Name}!</b></color>\n\n"
+                        : $"{Characters.Current.Name} survived all {WaveManager.LAST_WAVE} waves.\n\n") +
                     $"Villagers cured: <b>{_gm.RunCured}</b>\n" +
                     $"Coins earned: <b>{Wallet.Instance.TotalEarned}</b>\n" +
                     $"Best cure combo: <b>x{(CoinCombo.Instance != null ? CoinCombo.Instance.BestThisRun : 0)}</b>\n" +

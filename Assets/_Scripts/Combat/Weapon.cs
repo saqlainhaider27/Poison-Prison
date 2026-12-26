@@ -34,8 +34,8 @@ public abstract class Weapon {
         }
     }
     protected bool AttacksTwice => (Slot == 0 || Slot == Loadout.MAX_WEAPONS - 1) && RunProgress.Instance.Has(Relic.Ambidexterity);
-    protected float Contact => Def.Contact * PlayerStats.Instance.Get(StatType.ContactArea);
-    protected float Interval => Item.Cooldown / PlayerStats.Instance.Get(StatType.AttackSpeed);
+    protected float Contact => Def.Contact * PlayerStats.Instance.Get(StatType.ContactArea) * Characters.FamilyArea(Def.Family);
+    protected float Interval => Item.Cooldown / (PlayerStats.Instance.Get(StatType.AttackSpeed) * Characters.FamilyHaste(Def.Family) * CharacterPassives.Haste);
     protected Vector3 CarryPoint { get; private set; }
 
     private float _cooldown;

@@ -19,12 +19,12 @@ public static class Cures {
         if (target == null || target.IsCured) return false;
         PlayerStats stats = PlayerStats.Instance;
         RunProgress run = RunProgress.Instance;
-        float amount = cure * stats.Get(StatType.CurePower);
+        float amount = cure * stats.Get(StatType.CurePower) * CharacterPassives.CureMultiplier(target);
         if (target.Variant == InfectedVariant.Brute) amount *= 1f + BRUTE_BONUS * run.RelicCount(Relic.SecondOpinion);
         if (run.Has(Relic.HeartOfTheVillage)) amount *= 1f + VILLAGE_BONUS * (Uninfected.AllHealthy.Count / 2);
         Vector3 position = target.transform.position;
         bool miracle = false;
-        if (!fromChain && !target.IsPatientZero && UnityEngine.Random.value < stats.Get(StatType.MiracleChance)) {
+        if (!fromChain && !target.IsPatientZero && (UnityEngine.Random.value < stats.Get(StatType.MiracleChance) || CharacterPassives.TakeGuaranteedMiracle())) {
             miracle = true;
             amount *= MIRACLE_MULTIPLIER;
             FloatingText.Spawn("Miracle!", position + Vector3.up * 2.4f, MiracleColor, 0.8f, 22);

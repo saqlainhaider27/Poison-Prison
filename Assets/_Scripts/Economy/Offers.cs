@@ -112,12 +112,12 @@ public class Offers {
             if (carried.Count > 0) return carried[UnityEngine.Random.Range(0, carried.Count)];
         }
         Rarity rarity = Rarities.Roll(_wave);
-        List<WeaponDef> pool = WeaponCatalog.All.FindAll(w => w.Rarity <= rarity);
+        List<WeaponDef> pool = WeaponCatalog.All.FindAll(w => w.Rarity <= rarity && Characters.CanUse(w));
         return new WeaponItem(pool[UnityEngine.Random.Range(0, pool.Count)], rarity);
     }
 
     private void RollRelics() {
-        int count = RELIC_OFFERS + RunProgress.Instance.RelicCount(Relic.LoadedSaddlebag);
+        int count = RELIC_OFFERS + RunProgress.Instance.RelicCount(Relic.LoadedSaddlebag) + Characters.ExtraRelicOffers;
         var pool = ItemCatalog.Relics.FindAll(r => !RunProgress.Instance.IsMaxed(r));
         var picked = new List<RelicDef>();
         while (picked.Count < count && pool.Count > 0) {
