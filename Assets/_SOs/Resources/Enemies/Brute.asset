@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a1caf1e7449d0b4ea0310d1d39685c3, type: 3}
+  m_Name: Brute
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDef
+  Variant: 2
+  Name: Brute
+  Color: {r: 0.75, g: 0.25, b: 1, a: 1}
+  Resistance: 90
+  Speed: 0.8
+  Reach: 1.5
+  Size: 1.3
+  DodgeChance: 0
+  FirstWave: 4
+  FirstWaveTip: 'New: Brute. Tough, with a wide reach.'
+  Share:
+  - Wave: 4
+    Percent: 10
+  - Wave: 12
+    Percent: 25
+  MaxAtOnce: 4
+  BonusCoins: 2
+  BonusLootChance: 20
+  MinimapSize: 13

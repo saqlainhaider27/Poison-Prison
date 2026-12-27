@@ -1,26 +1,21 @@
+using System;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public enum Rarity { Common, Rare, Epic, Legendary, Mythic }
 
 // How often each rarity turns up, what it costs, and how strong a combined weapon becomes.
+// The numbers are in _SOs/Resources/Rarities and the Economy Settings asset.
 public static class Rarities {
     public const Rarity HIGHEST = Rarity.Mythic;
-    private const float CURE_PER_STEP = 1.35f;
-    private const float COOLDOWN_PER_STEP = 0.95f;
-    private const float PRICE_GROWTH = 0.07f;
     private const float USUAL_ODDS = 5f;
 
-    private static readonly int[] Prices = { 25, 50, 95, 170, 300 };
+    private static readonly Rarity[] All = (Rarity[])Enum.GetValues(typeof(Rarity));
 
-    private static float[] Odds(int wave) {
-        if (wave < 5) return new[] { 75f, 23f, 2f, 0f, 0f };
-        if (wave < 10) return new[] { 55f, 32f, 11f, 2f, 0f };
-        if (wave < 15) return new[] { 38f, 35f, 20f, 6f, 1f };
-        return new[] { 25f, 33f, 26f, 13f, 3f };
-    }
+    private static float[] Odds(int wave) => Array.ConvertAll(All, r => GameData.Rarity(r).ChanceAt(wave));
 
     // Common enough at this wave for an offer to copy a carried weapon of that rarity.
-    public static bool IsUsual(Rarity rarity, int wave) => Odds(wave)[(int)rarity] >= USUAL_ODDS;
+    public static bool IsUsual(Rarity rarity, int wave) => GameData.Rarity(rarity).ChanceAt(wave) >= USUAL_ODDS;
 
     public static Rarity Roll(int wave) {
         float[] odds = Odds(wave);
@@ -38,18 +33,13 @@ public static class Rarities {
         return Rarity.Common;
     }
 
-    public static int Price(Rarity rarity, int wave) => Mathf.RoundToInt(Prices[(int)rarity] * (1f + PRICE_GROWTH * Mathf.Max(0, wave - 1)) * Characters.PriceMultiplier);
-
-    public static float CureMultiplier(int steps) => Mathf.Pow(CURE_PER_STEP, steps);
-    public static float CooldownMultiplier(int steps) => Mathf.Pow(COOLDOWN_PER_STEP, steps);
-
-    public static Color ColorOf(Rarity rarity) {
-        switch (rarity) {
-            case Rarity.Rare: return new Color(0.35f, 0.6f, 1f);
-            case Rarity.Epic: return new Color(0.75f, 0.4f, 1f);
-            case Rarity.Legendary: return new Color(1f, 0.75f, 0.2f);
-            case Rarity.Mythic: return new Color(1f, 0.32f, 0.3f);
-            default: return new Color(0.75f, 0.75f, 0.75f);
-        }
+    public static int Price(Rarity rarity, int wave) {
+        float growth = 1f + GameData.Economy.PriceGrowthPerWave / 100f * Mathf.Max(0, wave - 1);
+        return Mathf.RoundToInt(GameData.Rarity(rarity).Price * growth * Characters.PriceMultiplier);
     }
+
+    public static float CureMultiplier(int steps) => Mathf.Pow(1f + GameData.Economy.CurePerRarity / 100f, steps);
+    public static float CooldownMultiplier(int steps) => Mathf.Pow(1f - GameData.Economy.CooldownPerRarity / 100f, steps);
+
+    public static Color ColorOf(Rarity rarity) => GameData.Rarity(rarity).Color;
 }

@@ -21,14 +21,10 @@ public class GameManager : MonoBehaviour {
     public static bool InWave => Instance != null && Instance.State == GameState.Playing;
     public static bool ShowMenuOnLoad = true;
 
-    [SerializeField] private float _countdownDuration = 3f;
-    [SerializeField] private int _draftChoices = 3;
-
     // Loading counts as finished after this many smooth frames in a row, or after the timeout on slow devices.
     private const int SETTLED_FRAMES = 5;
     private const float SMOOTH_FRAME_TIME = 0.1f;
     private const float LOAD_TIMEOUT = 8f;
-    private const int MEDIC_WAVES = 3;
 
     public event Action<GameState> OnStateChanged;
 
@@ -249,7 +245,7 @@ public class GameManager : MonoBehaviour {
     }
 
     private void EnterCountdown() {
-        CountdownRemaining = _countdownDuration;
+        CountdownRemaining = GameData.Waves.CountdownSeconds;
         SetState(GameState.Countdown);
     }
 
@@ -257,11 +253,11 @@ public class GameManager : MonoBehaviour {
         SetState(GameState.Playing);
         Waves.StartWave(NextWave);
         Loot.OnWaveStarted();
-        GameEvents.Toast(NextWave >= WaveManager.LAST_WAVE
+        GameEvents.Toast(NextWave >= WaveManager.LastWave
             ? "The final wave: survive it and the village is saved!"
             : $"Wave {NextWave}: keep the village alive until time runs out!", new Color(0.7f, 1f, 0.5f));
         string tip = WaveManager.DebutTip(NextWave);
-        if (tip != null) GameEvents.Toast(tip, new Color(1f, 0.75f, 0.45f));
+        if (!string.IsNullOrEmpty(tip)) GameEvents.Toast(tip, new Color(1f, 0.75f, 0.45f));
         SFX.Play(SFX.WaveStart);
     }
 
@@ -278,16 +274,16 @@ public class GameManager : MonoBehaviour {
 
         NextWave = result.Wave + 1;
         Waves.ClearVillage();
-        if (result.Wave >= WaveManager.LAST_WAVE) {
+        if (result.Wave >= WaveManager.LastWave) {
             RecordEnd(won: true);
             SetState(GameState.Victory);
             return;
         }
 
         int medics = RunProgress.Instance.BuffStacks(Blessing.FieldMedic);
-        if (medics > 0 && result.Wave % MEDIC_WAVES == 0 && Player.Exists) Player.Instance.Heal(medics);
+        if (medics > 0 && result.Wave % Mathf.Max(1, Mathf.RoundToInt(ItemCatalog.Amount(Blessing.FieldMedic))) == 0 && Player.Exists) Player.Instance.Heal(medics);
         ChosenBuff = null;
-        DraftChoices = RunProgress.Instance.RollBuffChoices(_draftChoices, NextWave);
+        DraftChoices = RunProgress.Instance.RollBuffChoices(GameData.Economy.BlessingChoices, NextWave);
         Offers.Instance.OpenWeapons(NextWave);
         SetState(GameState.Draft);
     }

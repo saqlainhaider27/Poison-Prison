@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0036ba904d1f7a4485d5e3662a393bc, type: 3}
+  m_Name: 15 Tala
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterDef
+  Id: tala
+  Name: Tala
+  Portrait: {fileID: 21300000, guid: d8ee62c44d4eb874a95857f8f6490052, type: 3}
+  Model: Character_NativeAmericanWarrior_Female_01
+  UnlockOrder: 15
+  Hearts: 3
+  MoveSpeed: 7.6
+  CurePower: 0
+  AttackSpeed: 5
+  Range: 10
+  ContactArea: -10
+  InfectionResistance: 0
+  Luck: 0
+  Passive: 14
+  PassiveText: The first hit on every infected does double cure
+  PassiveAmount: 100
+  PassiveExtra: 0
+  StartWeapons:
+  - Weapon: {fileID: 11400000, guid: d62de4cec4c25e84597f57f6edbae5d8, type: 2}
+    Rarity: 1

@@ -13,7 +13,6 @@ public class PlayerWeapons : MonoBehaviour {
     private GameObject _immunityFx;
     private Renderer _hospitalRing;
 
-    private const float BORROWED_TIME = 0.1f;
 
     public IReadOnlyList<Weapon> Weapons => _weapons;
 
@@ -34,7 +33,7 @@ public class PlayerWeapons : MonoBehaviour {
 
     private void HandleCured(Vector3 position, bool fromChain, InfectedVariant variant) {
         if (!RunProgress.Instance.Has(Relic.BorrowedTime)) return;
-        foreach (Weapon w in _weapons) w.CutCooldown(BORROWED_TIME);
+        foreach (Weapon w in _weapons) w.CutCooldown(ItemCatalog.Amount(Relic.BorrowedTime));
     }
 
     private void Clear() {
@@ -90,7 +89,7 @@ public class PlayerWeapons : MonoBehaviour {
             _hospitalRing = Weapon.CreateGroundRing("FieldHospital", new Color(0.9f, 0.95f, 1f, 0.7f), 0.12f, 12f);
         }
         _hospitalRing.gameObject.SetActive(on);
-        if (on) Weapon.PlaceRing(_hospitalRing, transform.position, Player.HOSPITAL_RADIUS);
+        if (on) Weapon.PlaceRing(_hospitalRing, transform.position, ItemCatalog.Amount(Relic.FieldHospital));
     }
 
     private void ToggleFx(ref GameObject fx, bool on, Func<GameFX, GameObject> pick, Vector3 offset) {

@@ -5,9 +5,6 @@ public abstract class Weapon {
     private const float CARRY_DISTANCE = 0.95f;
     private const float CARRY_HEIGHT = 1.25f;
     private const float ECHO_DELAY = 0.18f;
-    private const int GAUGE_ATTACKS = 8;
-    private const float BARBER_RANGE = 0.6f;
-    private const float SPECIALIST_BONUS = 0.25f;
 
     public WeaponItem Item { get; private set; }
     public WeaponDef Def => Item.Def;
@@ -22,7 +19,7 @@ public abstract class Weapon {
     protected float Range {
         get {
             float range = Def.Range * PlayerStats.Instance.Get(StatType.Range);
-            if (Def.Family == WeaponFamily.Touch) range += BARBER_RANGE * RunProgress.Instance.RelicCount(Relic.BarbersPole);
+            if (Def.Family == WeaponFamily.Touch) range += ItemCatalog.Amount(Relic.BarbersPole) * RunProgress.Instance.RelicCount(Relic.BarbersPole);
             return range;
         }
     }
@@ -30,7 +27,7 @@ public abstract class Weapon {
         get {
             int specialist = RunProgress.Instance.BuffStacks(Blessing.Specialist);
             bool favoured = specialist > 0 && Loadout.Instance.TopFamily() == Def.Family;
-            return Item.Cure * (favoured ? 1f + SPECIALIST_BONUS * specialist : 1f);
+            return Item.Cure * (favoured ? 1f + ItemCatalog.Amount(Blessing.Specialist) / 100f * specialist : 1f);
         }
     }
     protected bool AttacksTwice => (Slot == 0 || Slot == Loadout.MAX_WEAPONS - 1) && RunProgress.Instance.Has(Relic.Ambidexterity);
@@ -81,11 +78,11 @@ public abstract class Weapon {
         _cooldown = Mathf.Max(0f, _cooldown - seconds);
     }
 
-    // Pressure Gauge: counts attacks and lets every eighth one skip its cooldown.
+    // Pressure Gauge: counts attacks and lets every few of them skip its cooldown.
     protected bool RepeatsForFree() {
         if (!RunProgress.Instance.Has(Relic.PressureGauge)) return false;
         _attacks++;
-        return _attacks % GAUGE_ATTACKS == 0;
+        return _attacks % Mathf.Max(1, Mathf.RoundToInt(ItemCatalog.Amount(Relic.PressureGauge))) == 0;
     }
 
     public void Animate(float dt) {

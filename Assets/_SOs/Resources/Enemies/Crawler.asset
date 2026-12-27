@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a1caf1e7449d0b4ea0310d1d39685c3, type: 3}
+  m_Name: Crawler
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDef
+  Variant: 3
+  Name: Crawler
+  Color: {r: 0.95, g: 0.9, b: 0.45, a: 1}
+  Resistance: 18
+  Speed: 0.7
+  Reach: 0.8
+  Size: 0.95
+  DodgeChance: 12
+  FirstWave: 3
+  FirstWaveTip: 'New: Crawler. It lies in wait, then lunges.'
+  Share:
+  - Wave: 3
+    Percent: 20
+  - Wave: 4
+    Percent: 10
+  - Wave: 12
+    Percent: 15
+  MaxAtOnce: 0
+  BonusCoins: 0
+  BonusLootChance: 0
+  MinimapSize: 11

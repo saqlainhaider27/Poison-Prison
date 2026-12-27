@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55a95b0e5a7dec2438525da6849f5ea6, type: 3}
+  m_Name: 2 Rare
+  m_EditorClassIdentifier: Assembly-CSharp::RarityDef
+  Rarity: 1
+  Color: {r: 0.35, g: 0.6, b: 1, a: 1}
+  Price: 50
+  Chances:
+  - FromWave: 1
+    Chance: 23
+  - FromWave: 5
+    Chance: 32
+  - FromWave: 10
+    Chance: 35
+  - FromWave: 15
+    Chance: 33

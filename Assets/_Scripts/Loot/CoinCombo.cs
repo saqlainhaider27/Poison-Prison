@@ -3,13 +3,9 @@ using UnityEngine;
 public class CoinCombo : MonoBehaviour {
     public static CoinCombo Instance { get; private set; }
 
-    [SerializeField] private float _window = 4f;
-    [SerializeField] private float _stepBonus = 0.1f;
-    [SerializeField] private float _maxMultiplier = 1.5f;
-
     public int Count { get; private set; }
-    public float Multiplier => Mathf.Min(1f + _stepBonus * Mathf.Max(0, Count - 1), _maxMultiplier);
-    public float TimeLeftFraction => Count == 0 ? 0f : Mathf.Clamp01((_expires - Time.time) / _window);
+    public float Multiplier => Mathf.Min(1f + GameData.Loot.ComboStep / 100f * Mathf.Max(0, Count - 1), GameData.Loot.ComboMax);
+    public float TimeLeftFraction => Count == 0 ? 0f : Mathf.Clamp01((_expires - Time.time) / GameData.Loot.ComboWindow);
     public int BestThisRun { get; private set; }
 
     private float _expires;
@@ -36,11 +32,10 @@ public class CoinCombo : MonoBehaviour {
 
     private void HandleCured(Vector3 pos, bool fromChain, InfectedVariant variant) {
         Count++;
-        _expires = Time.time + _window;
+        _expires = Time.time + GameData.Loot.ComboWindow;
         BestThisRun = Mathf.Max(BestThisRun, Count);
 
-        int baseValue = PlayerStats.Instance.GetInt(StatType.CureBounty);
-        if (variant == InfectedVariant.Brute) baseValue += 2;
+        int baseValue = PlayerStats.Instance.GetInt(StatType.CureBounty) + GameData.Enemy(variant).BonusCoins;
         // Carries the fraction over, so a combo of x1.5 really pays half as much again.
         _owed += baseValue * Multiplier;
         int value = Mathf.FloorToInt(_owed);

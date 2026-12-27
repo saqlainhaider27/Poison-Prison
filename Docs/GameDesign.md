@@ -539,14 +539,27 @@ Bosses can be slowed but not stopped, rooted or pushed.
 
 Moving is the only thing you do during a wave, so mobile play works with one thumb.
 
-## Editing items in Unity
+## Editing the game in Unity
 
-Every weapon, relic, blessing and stat is its own asset in `Assets/_Prefabs/Resources/Items`. Select one to change its name, description, icon and numbers in the Inspector.
+All game data is in `Assets/_SOs/Resources`. Select an asset to change it in the Inspector.
 
-- **Icons:** replace a picture in `Assets/_Prefabs/Icons`, or drag another sprite into the asset's Icon field.
-- **New item:** right-click in the matching folder, then Create > Poison Prison. Give it an Id no other item there uses. It is in the game straight away.
+| Folder | What you can edit |
+|---|---|
+| Characters | Portrait, model, hearts, speed, stats, passive text and strength, start weapons, unlock order |
+| Enemies | Resistance, speed, reach, size, colour, first wave, how common it is, rewards |
+| Weapons, Relics, Blessings | Name, description, icon, rarity and numbers |
+| Stats | Name, icon and starting value |
+| PowerUps | Name, duration and strength |
+| Rarities | Colour, price and chance at each wave |
+| Settings | Waves and difficulty, economy, loot, combat |
+| Visuals | Effect prefabs and UI sprites |
+
+- **Keep the `Resources` folder.** The game loads the assets from it by folder name.
+- **Icons:** replace a picture in `Assets/_Prefabs/Icons`, or drag another sprite into the asset's Icon or Portrait field.
+- **New character, weapon, relic or blessing:** right-click in the matching folder, then Create > Poison Prison. Give it an Id no other asset there uses. It is in the game straight away.
+- **Enemies, rarities, power-ups and stats** have one asset for each type in code. A new type needs code first.
 - **Descriptions** are plain text, so update them when you change a number. The green before and after line updates by itself.
-- **Special effects** (for example Ambidexterity) are found by Id in code. Their text and price rarity can be edited, their behaviour cannot.
+- **Passives and special effects** have their numbers on the asset (Passive Amount, Effect Amount). What they do is in code.
 
 ## Screens
 

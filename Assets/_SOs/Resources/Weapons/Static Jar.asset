@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a823889e71155a41a56034656b49644, type: 3}
+  m_Name: Static Jar
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDef
+  Id: jar
+  Name: Static Jar
+  Description: A spark that jumps to 2 more infected
+  Icon: {fileID: 21300000, guid: 7943b0adfb96fd64fa7b357018a26bf6, type: 3}
+  Rarity: 0
+  Family: 4
+  Behaviour: 4
+  Cure: 8
+  Cooldown: 1.2
+  Range: 7
+  Contact: 0.5
+  Jumps: 2
+  JumpRange: 4
+  Push: 2.2
+  FlySpeed: 9

@@ -12,8 +12,6 @@ public enum PickupKind {
 public class Pickup : MonoBehaviour {
     public static readonly List<Pickup> All = new List<Pickup>();
 
-    private const float LIFETIME = 22f;
-    private const float CRATE_LIFETIME = 30f;
     private const float COLLECT_DISTANCE = 1.0f;
     private const float GRAVITY = 22f;
 
@@ -139,7 +137,7 @@ public class Pickup : MonoBehaviour {
 
     private void Update() {
         float age = Time.time - _spawnTime;
-        float lifetime = Kind == PickupKind.Crate ? CRATE_LIFETIME : LIFETIME;
+        float lifetime = Kind == PickupKind.Crate ? GameData.Loot.CrateLifetime : GameData.Loot.PickupLifetime;
         if (age > lifetime && !_homing) {
             Destroy(gameObject);
             return;
@@ -249,9 +247,10 @@ public class Pickup : MonoBehaviour {
                 break;
             default: {
                 TimedEffect effect = (TimedEffect)Random.Range(0, 4);
-                float duration = EffectDuration(effect);
+                PowerUpDef powerUp = GameData.PowerUp(effect);
+                float duration = powerUp.Duration;
                 PlayerStats.Instance.AddEffect(effect, duration);
-                Announce($"{EffectName(effect)}! ({duration:0}s)", new Color(0.85f, 0.55f, 1f), pos);
+                Announce($"{powerUp.Name}! ({duration:0}s)", new Color(0.85f, 0.55f, 1f), pos);
                 SFX.Play(SFX.PowerUp, 0.7f, 1.15f);
                 break;
             }
@@ -271,28 +270,10 @@ public class Pickup : MonoBehaviour {
         SplashEffect.Spawn(pos, 2.5f, new Color(1f, 0.8f, 0.2f, 0.5f));
         GameFX.Play(l => l.CrateOpen, pos);
         SFX.Play(SFX.Combo, 0.7f);
-        BurstCoins(pos, Random.Range(4, 8) + GameManager.Instance.Waves.CurrentWave / 2);
+        LootSettings loot = GameData.Loot;
+        BurstCoins(pos, Random.Range(loot.CrateCoins.x, loot.CrateCoins.y + 1) + Mathf.FloorToInt(loot.CrateCoinsPerWave * GameManager.Instance.Waves.CurrentWave));
         Pop(PickupKind.RandomBuff, pos);
         FloatingText.Spawn("Supply crate!", pos + Vector3.up * 1.5f, new Color(1f, 0.85f, 0.3f), 1.2f, 24);
-    }
-
-    private static float EffectDuration(TimedEffect effect) {
-        switch (effect) {
-            case TimedEffect.SpeedBurst: return 8f;
-            case TimedEffect.Immunity: return 5f;
-            case TimedEffect.RapidFire: return 6f;
-            default: return 10f;
-        }
-    }
-
-    public static string EffectName(TimedEffect effect) {
-        switch (effect) {
-            case TimedEffect.SpeedBurst: return "Speed Burst";
-            case TimedEffect.Immunity: return "Immunity";
-            case TimedEffect.DoubleCoins: return "Double Coins";
-            case TimedEffect.RapidFire: return "Rapid Fire";
-            default: return effect.ToString();
-        }
     }
 
     public static int CashOutCoins() {

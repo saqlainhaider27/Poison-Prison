@@ -8,7 +8,7 @@ public static class FXPrefabBuilder {
     private const string PACK_MODELS = PACK + "Models/";
     private const string FX_DIR = "Assets/_Prefabs/FX";
     private const string PICKUP_DIR = "Assets/_Prefabs/Pickups";
-    private const string RESOURCES_DIR = "Assets/_Prefabs/Resources";
+    private const string RESOURCES_DIR = "Assets/_SOs/Resources/Visuals";
     private const string MATERIAL_DIR = "Assets/Materials/FX";
     private const string LIBRARY_PATH = RESOURCES_DIR + "/GameFX.asset";
 

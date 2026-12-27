@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 367a50bdf18695344a0448c152f80fe8, type: 3}
+  m_Name: Thick Skin
+  m_EditorClassIdentifier: Assembly-CSharp::BuffDef
+  Id: skin
+  Name: Thick Skin
+  Description: -10% infection taken
+  Icon: {fileID: 21300000, guid: d83ccb5d04f69fe42a9e3964669d2acd, type: 3}
+  Rarity: 0
+  Changes:
+  - Stat: 1
+    Amount: -10
+    IsFlat: 0
+  EffectAmount: 0
+  EffectExtra: 0
+  Instant: 0
+  InstantAmount: 0
+  MaxStacks: 99

@@ -4,13 +4,6 @@ using UnityEngine;
 
 // What is on sale right now: random weapons after each wave, then random relics in the shop.
 public class Offers {
-    private const int WEAPON_OFFERS = 3;
-    private const int RELIC_OFFERS = 5;
-    private const int REROLL_COST = 5;
-    private const int REROLL_GROWTH = 3;
-    // Some offers copy a carried weapon, so combining does not depend on luck alone.
-    private const float MATCH_CHANCE = 0.25f;
-
     private static Offers _instance;
     public static Offers Instance => _instance ??= new Offers();
 
@@ -29,8 +22,9 @@ public class Offers {
 
     public int RerollCost {
         get {
-            int cost = REROLL_COST + _wave + REROLL_GROWTH * _rerolls;
-            return RunProgress.Instance.Has(Relic.SilverTongue) ? Mathf.CeilToInt(cost * 0.5f) : cost;
+            EconomySettings e = GameData.Economy;
+            int cost = e.RerollCost + e.RerollCostPerWave * _wave + e.RerollGrowth * _rerolls;
+            return RunProgress.Instance.Has(Relic.SilverTongue) ? Mathf.CeilToInt(cost * (1f - ItemCatalog.Amount(Relic.SilverTongue) / 100f)) : cost;
         }
     }
 
@@ -86,7 +80,7 @@ public class Offers {
     }
 
     private void RollWeapons() {
-        Weapons = new WeaponItem[WEAPON_OFFERS];
+        Weapons = new WeaponItem[GameData.Economy.WeaponOffers];
         for (int i = 0; i < Weapons.Length; i++) {
             for (int attempt = 0; attempt < 8; attempt++) {
                 Weapons[i] = RollWeapon();
@@ -104,7 +98,7 @@ public class Offers {
     }
 
     private WeaponItem RollWeapon() {
-        if (UnityEngine.Random.value < MATCH_CHANCE) {
+        if (UnityEngine.Random.value * 100f < GameData.Economy.MatchChance) {
             var carried = new List<WeaponItem>();
             foreach (WeaponItem w in Loadout.Instance.Weapons) {
                 if (w.Rarity < Rarities.HIGHEST && Rarities.IsUsual(w.Rarity, _wave)) carried.Add(w);
@@ -117,7 +111,7 @@ public class Offers {
     }
 
     private void RollRelics() {
-        int count = RELIC_OFFERS + RunProgress.Instance.RelicCount(Relic.LoadedSaddlebag) + Characters.ExtraRelicOffers;
+        int count = GameData.Economy.RelicOffers + Mathf.RoundToInt(ItemCatalog.Amount(Relic.LoadedSaddlebag)) * RunProgress.Instance.RelicCount(Relic.LoadedSaddlebag) + Characters.ExtraRelicOffers;
         var pool = ItemCatalog.Relics.FindAll(r => !RunProgress.Instance.IsMaxed(r));
         var picked = new List<RelicDef>();
         while (picked.Count < count && pool.Count > 0) {

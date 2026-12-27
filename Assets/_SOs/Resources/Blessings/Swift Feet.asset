@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 367a50bdf18695344a0448c152f80fe8, type: 3}
+  m_Name: Swift Feet
+  m_EditorClassIdentifier: Assembly-CSharp::BuffDef
+  Id: swift
+  Name: Swift Feet
+  Description: +8% move speed
+  Icon: {fileID: 21300000, guid: a792053d6ff07e347989b85f8aacc343, type: 3}
+  Rarity: 0
+  Changes:
+  - Stat: 0
+    Amount: 8
+    IsFlat: 0
+  EffectAmount: 0
+  EffectExtra: 0
+  Instant: 0
+  InstantAmount: 0
+  MaxStacks: 99

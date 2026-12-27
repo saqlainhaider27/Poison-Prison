@@ -2,11 +2,6 @@ using UnityEngine;
 using UnityEngine.AI;
 
 public class LootDirector : MonoBehaviour {
-    [SerializeField] private float _crateInterval = 20f;
-    [SerializeField] private int _maxCratesOnMap = 2;
-
-    private const float DROP_CHANCE = 0.12f;
-
     private float _nextCrate;
 
     private void OnEnable() {
@@ -17,7 +12,7 @@ public class LootDirector : MonoBehaviour {
     }
 
     public void OnWaveStarted() {
-        _nextCrate = Time.time + _crateInterval * 0.6f;
+        _nextCrate = Time.time + GameData.Loot.CrateInterval * 0.6f;
     }
 
     private void Update() {
@@ -25,8 +20,8 @@ public class LootDirector : MonoBehaviour {
             return;
         }
         if (Time.time >= _nextCrate) {
-            _nextCrate = Time.time + _crateInterval * Random.Range(0.75f, 1.25f);
-            if (CountCrates() < _maxCratesOnMap) {
+            _nextCrate = Time.time + GameData.Loot.CrateInterval * Random.Range(0.75f, 1.25f);
+            if (CountCrates() < GameData.Loot.MaxCrates) {
                 SpawnCrate();
             }
         }
@@ -41,17 +36,19 @@ public class LootDirector : MonoBehaviour {
     }
 
     private void HandleVillagerCured(Vector3 position, bool fromChain, InfectedVariant variant) {
-        float chance = DROP_CHANCE * PlayerStats.Instance.LuckFactor * (fromChain ? 0.5f : 1f);
-        if (variant == InfectedVariant.Brute) chance += 0.2f;
-        if (Random.value < chance) {
+        LootSettings loot = GameData.Loot;
+        float chance = loot.DropChance * PlayerStats.Instance.LuckFactor * (fromChain ? loot.ChainDropPercent / 100f : 1f);
+        chance += GameData.Enemy(variant).BonusLootChance;
+        if (Random.value * 100f < chance) {
             DropLoot(position);
         }
     }
 
     private static void DropLoot(Vector3 position) {
-        float r = Random.value;
-        if (r < 0.55f) Pickup.BurstCoins(position, Random.Range(1, 4));
-        else Pickup.Pop(r < 0.93f ? PickupKind.RandomBuff : PickupKind.Heart, position);
+        LootSettings loot = GameData.Loot;
+        float r = Random.value * (loot.CoinWeight + loot.PowerUpWeight + loot.HeartWeight);
+        if (r < loot.CoinWeight) Pickup.BurstCoins(position, Random.Range(loot.DropCoins.x, loot.DropCoins.y + 1));
+        else Pickup.Pop(r < loot.CoinWeight + loot.PowerUpWeight ? PickupKind.RandomBuff : PickupKind.Heart, position);
     }
 
     private void SpawnCrate() {

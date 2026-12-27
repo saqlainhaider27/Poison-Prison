@@ -7,23 +7,9 @@ public class WaveManager : MonoBehaviour {
     [Header("Spawn area (used when the scene has no VillageArea)")]
     [SerializeField] private Vector3 _spawnBoundsMin = new Vector3(-20, 0, -20);
     [SerializeField] private Vector3 _spawnBoundsMax = new Vector3(20, 0, 20);
-    [SerializeField] private float _minDistanceFromPlayer = 8f;
 
-    [Header("Wave tuning")]
-    [SerializeField] private int _baseVillagers = 16;
-    [SerializeField] private int _villagersPerWave = 2;
-    [SerializeField] private int _maxVillagers = 38;
-    [SerializeField] private float _patientZeroDelay = 2.5f;
-    [SerializeField, Range(0.3f, 1f)] private float _outbreakThreshold = 0.5f;
-    [SerializeField] private float _baseDuration = 45f;
-    [SerializeField] private float _durationPerWave = 5f;
-    [SerializeField] private float _maxDuration = 90f;
-
-    public const int LAST_WAVE = 20;
-    // Curing takes several hits, so the infection spreads slower to match.
-    private const float BASE_INFECTION = 0.52f;
-    private const float HOURGLASS_LEVEL = 0.4f;
-    private const float HOURGLASS_FREEZE = 3f;
+    // Surviving this wave wins the run.
+    public static int LastWave => GameData.Waves.LastWave;
 
     public event Action<int> OnWaveStarted;
     public event Action<WaveResult> OnWaveCompleted;
@@ -34,7 +20,7 @@ public class WaveManager : MonoBehaviour {
     public bool WaveActive { get; private set; }
     public int CuredThisWave { get; private set; }
     public int InfectedThisWave { get; private set; }
-    public float OutbreakThreshold => _outbreakThreshold;
+    public float OutbreakThreshold => GameData.Waves.OutbreakPercent / 100f;
 
     private float _patientZeroTime;
     private bool _patientZeroReleased;
@@ -51,7 +37,7 @@ public class WaveManager : MonoBehaviour {
         }
     }
 
-    public float OutbreakLevel => Mathf.Clamp01(InfectedShare / _outbreakThreshold);
+    public float OutbreakLevel => Mathf.Clamp01(InfectedShare / OutbreakThreshold);
 
     public struct WaveResult {
         public int Wave;
@@ -64,65 +50,45 @@ public class WaveManager : MonoBehaviour {
         public int TotalCoins;
     }
 
-    public int VillagerCount(int wave) => Mathf.Min(_baseVillagers + _villagersPerWave * (wave - 1), _maxVillagers);
-    public int PatientZeroCount(int wave) => Mathf.Min(1 + (wave - 1) / 4, 5);
-
-    private const int MAX_BRUTES = 4;
     private bool _debutShown;
 
-    // Share of newly infected villagers that become a runner, crawler or brute; the rest are normal.
-    private static Vector3 VariantMix(int wave) {
-        switch (wave) {
-            case 1: return Vector3.zero;
-            case 2: return new Vector3(0.15f, 0f, 0f);
-            case 3: return new Vector3(0.15f, 0.20f, 0f);
-            case 4: return new Vector3(0.20f, 0.10f, 0.10f);
-            default: return Vector3.Lerp(new Vector3(0.20f, 0.10f, 0.10f), new Vector3(0.30f, 0.15f, 0.25f), (wave - 4) / 8f);
-        }
-    }
-
-    private static InfectedVariant DebutOf(int wave) {
-        switch (wave) {
-            case 2: return InfectedVariant.Runner;
-            case 3: return InfectedVariant.Crawler;
-            case 4: return InfectedVariant.Brute;
-            default: return InfectedVariant.Normal;
-        }
-    }
+    private static EnemyDef DebutOf(int wave) => GameData.Enemies.Find(e => e.Variant != InfectedVariant.Normal && e.FirstWave == wave);
 
     public static string DebutTip(int wave) {
-        switch (DebutOf(wave)) {
-            case InfectedVariant.Runner: return "New: Runner. Fast but weak.";
-            case InfectedVariant.Crawler: return "New: Crawler. It lies in wait, then lunges.";
-            case InfectedVariant.Brute: return "New: Brute. Tough, with a wide reach.";
-            default: return null;
-        }
+        EnemyDef debut = DebutOf(wave);
+        return debut != null ? debut.FirstWaveTip : null;
     }
 
     private void ApplyDifficulty(int wave) {
-        Infected.DifficultySpeed = Mathf.Min(1f + 0.05f * (wave - 1), 1.5f);
-        Infected.DifficultyResistance = 1f + 0.09f * (wave - 1);
-        Infected.DifficultyInfection = BASE_INFECTION * (1f + 0.045f * (wave - 1));
-        Infected.DifficultySight = Mathf.Min(wave - 1, 10);
-        Infected.HearingRadius = wave >= 3 ? Mathf.Min(4f + (wave - 3), 9f) : 0f;
+        WaveSettings w = GameData.Waves;
+        Infected.DifficultySpeed = w.Speed(wave);
+        Infected.DifficultyResistance = w.Resistance(wave);
+        Infected.DifficultyInfection = w.Infection(wave);
+        Infected.DifficultySight = w.ExtraSight(wave);
+        Infected.HearingRadius = w.Hearing(wave);
     }
 
     // The wave's new type is always the second villager to turn, so every player meets it.
     public InfectedVariant RollVariant() {
-        InfectedVariant debut = DebutOf(CurrentWave);
-        if (!_debutShown && debut != InfectedVariant.Normal && InfectedThisWave >= 2) {
+        EnemyDef debut = DebutOf(CurrentWave);
+        if (!_debutShown && debut != null && InfectedThisWave >= 2) {
             _debutShown = true;
-            return debut;
+            return debut.Variant;
         }
-        Vector3 mix = VariantMix(CurrentWave);
+        EnemyDef rolled = null;
         float r = UnityEngine.Random.value;
-        InfectedVariant rolled = r < mix.x ? InfectedVariant.Runner
-            : r < mix.x + mix.y ? InfectedVariant.Crawler
-            : r < mix.x + mix.y + mix.z ? InfectedVariant.Brute
-            : InfectedVariant.Normal;
-        if (rolled == InfectedVariant.Brute && CountVariant(InfectedVariant.Brute) >= MAX_BRUTES) rolled = InfectedVariant.Normal;
+        foreach (EnemyDef enemy in GameData.Enemies) {
+            if (enemy.Variant == InfectedVariant.Normal) continue;
+            float share = enemy.ShareAt(CurrentWave);
+            if (r < share) {
+                rolled = enemy;
+                break;
+            }
+            r -= share;
+        }
+        if (rolled == null || rolled.MaxAtOnce > 0 && CountVariant(rolled.Variant) >= rolled.MaxAtOnce) return InfectedVariant.Normal;
         if (rolled == debut) _debutShown = true;
-        return rolled;
+        return rolled.Variant;
     }
 
     private static int CountVariant(InfectedVariant variant) {
@@ -192,14 +158,14 @@ public class WaveManager : MonoBehaviour {
         ClearVillage();
         ApplyDifficulty(wave);
 
-        int count = VillagerCount(wave);
+        int count = GameData.Waves.VillagerCount(wave);
         for (int i = 0; i < count; i++) {
             SpawnVillager(VillagePrefabs.UninfectedPrefab);
         }
 
-        WaveDuration = Mathf.Min(_baseDuration + _durationPerWave * (wave - 1), _maxDuration);
+        WaveDuration = GameData.Waves.Duration(wave);
         TimeRemaining = WaveDuration;
-        _patientZeroTime = Time.time + _patientZeroDelay;
+        _patientZeroTime = Time.time + GameData.Waves.PatientZeroDelay;
         _patientZeroReleased = false;
         WaveActive = true;
 
@@ -229,9 +195,9 @@ public class WaveManager : MonoBehaviour {
             return;
         }
 
-        if (!_hourglassUsed && OutbreakLevel >= HOURGLASS_LEVEL && RunProgress.Instance.Has(Relic.HourglassOfMercy)) {
+        if (!_hourglassUsed && RunProgress.Instance.Has(Relic.HourglassOfMercy) && OutbreakLevel * 100f >= ItemCatalog.Extra(Relic.HourglassOfMercy)) {
             _hourglassUsed = true;
-            foreach (Infected inf in Infected.AllInfected) inf.Stun(HOURGLASS_FREEZE);
+            foreach (Infected inf in Infected.AllInfected) inf.Stun(ItemCatalog.Amount(Relic.HourglassOfMercy));
             GameEvents.Toast("The Hourglass of Mercy freezes the infected!", new Color(0.7f, 0.9f, 1f));
             SFX.Play(SFX.PowerUp, 0.8f, 0.7f);
         }
@@ -240,14 +206,14 @@ public class WaveManager : MonoBehaviour {
             GameEvents.Toast("Almost half the village is infected - cure them fast!", new Color(1f, 0.45f, 0.3f));
             SFX.Play(SFX.Warning);
         }
-        if (InfectedShare > _outbreakThreshold) {
+        if (InfectedShare > OutbreakThreshold) {
             CompleteWave(overrun: true);
         }
     }
 
     private void ReleasePatientZero() {
         _patientZeroReleased = true;
-        int zeros = PatientZeroCount(CurrentWave);
+        int zeros = GameData.Waves.PatientZeroCount(CurrentWave);
 
         var candidates = new List<Uninfected>(Uninfected.AllHealthy);
         Vector3 playerPos = Player.Exists ? Player.Instance.transform.position : Vector3.zero;
@@ -284,9 +250,10 @@ public class WaveManager : MonoBehaviour {
             Cured = CuredThisWave,
         };
         if (!overrun) {
-            result.SurvivorCoins = Wallet.Instance.Earn(result.Survivors);
-            result.ClearBonus = Wallet.Instance.Earn(8 + 2 * CurrentWave);
-            result.HealthBonus = Wallet.Instance.Earn(Mathf.RoundToInt((1f - InfectedShare) * (5f + CurrentWave)));
+            EconomySettings e = GameData.Economy;
+            result.SurvivorCoins = Wallet.Instance.Earn(e.CoinsPerSurvivor * result.Survivors);
+            result.ClearBonus = Wallet.Instance.Earn(e.ClearBonus + e.ClearBonusPerWave * CurrentWave);
+            result.HealthBonus = Wallet.Instance.Earn(Mathf.RoundToInt((1f - InfectedShare) * (e.VillageHealthBonus + e.VillageHealthBonusPerWave * CurrentWave)));
         }
         result.TotalCoins = result.SurvivorCoins + result.ClearBonus + result.HealthBonus;
 
@@ -347,7 +314,7 @@ public class WaveManager : MonoBehaviour {
         }
         Vector3 playerPos = Player.Exists ? Player.Instance.transform.position : new Vector3(9999, 0, 9999);
         if (VillageArea.Instance != null) {
-            if (VillageArea.Instance.TryFindOpenGround(out Vector3 spot, playerPos, _minDistanceFromPlayer)) {
+            if (VillageArea.Instance.TryFindOpenGround(out Vector3 spot, playerPos, GameData.Waves.SpawnDistanceFromPlayer)) {
                 return Instantiate(prefab, spot, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
             }
             return null;
@@ -358,7 +325,7 @@ public class WaveManager : MonoBehaviour {
             }
             Vector3 flat = hit.position - playerPos;
             flat.y = 0f;
-            if (flat.magnitude < _minDistanceFromPlayer && attempt < 15) {
+            if (flat.magnitude < GameData.Waves.SpawnDistanceFromPlayer && attempt < 15) {
                 continue;
             }
             return Instantiate(prefab, hit.position, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));

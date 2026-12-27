@@ -77,7 +77,6 @@ public class SageWeapon : Weapon {
 }
 
 public class LanternWeapon : Weapon {
-    private const float FLY_SPEED = 9f;
     private const float RETURN_SPEED = 12f;
     private const float FLY_HEIGHT = 1.5f;
     // Keeps going after a target that steps just outside its range.
@@ -111,7 +110,7 @@ public class LanternWeapon : Weapon {
         else _target = null;
 
         Vector3 goal = _target != null ? _target.transform.position : Home;
-        _point = Vector3.MoveTowards(_point, goal, (_target != null ? FLY_SPEED : RETURN_SPEED) * dt);
+        _point = Vector3.MoveTowards(_point, goal, (_target != null ? Def.FlySpeed : RETURN_SPEED) * dt);
         // Never left behind when the player is moved to a new map.
         if (Cures.FlatSqrDistance(_point, Owner.position) > 40f * 40f) _point = Home;
 
@@ -161,9 +160,6 @@ public class LanternWeapon : Weapon {
 }
 
 public class StaticJarWeapon : Weapon {
-    private const int JUMPS = 2;
-    private const float JUMP_RANGE = 4f;
-
     protected override GameObject CreateModel() {
         GameObject jar = Spawn(GameFX.Library != null ? GameFX.Library.PotionModel : null, 1.5f);
         if (jar == null) return null;
@@ -175,7 +171,7 @@ public class StaticJarWeapon : Weapon {
     protected override bool TryFire() {
         Infected target = Cures.Nearest(Owner.position, Range);
         if (target == null) return false;
-        int jumps = JUMPS + RunProgress.Instance.RelicCount(Relic.CopperWiring);
+        int jumps = Def.Jumps + Mathf.RoundToInt(ItemCatalog.Amount(Relic.CopperWiring)) * RunProgress.Instance.RelicCount(Relic.CopperWiring);
         var struck = new List<Infected>();
         Vector3 from = CarryPoint;
         for (int i = 0; i <= jumps && target != null; i++) {
@@ -184,7 +180,7 @@ public class StaticJarWeapon : Weapon {
             SparkArc.Spawn(from, position + Vector3.up * 1.1f, Def.Color);
             SplashEffect.Spawn(position, Contact + 0.3f, new Color(0.6f, 0.6f, 1f, 0.5f));
             from = position + Vector3.up * 1.1f;
-            Infected next = i < jumps ? Cures.Nearest(position, JUMP_RANGE, false, struck) : null;
+            Infected next = i < jumps ? Cures.Nearest(position, Def.JumpRange, false, struck) : null;
             Cures.Hit(target, Cure);
             target = next;
         }
@@ -196,7 +192,6 @@ public class StaticJarWeapon : Weapon {
 public class SpadeWeapon : Weapon {
     private const float SWING_TIME = 0.28f;
     private const float SWING_ARC = 170f;
-    private const float PUSH_DISTANCE = 2.2f;
     private const float REACH = 1.4f;
 
     private float _swing;
@@ -215,7 +210,7 @@ public class SpadeWeapon : Weapon {
         Vector3 center = Owner.position + _direction * Mathf.Max(REACH, to.magnitude - Contact + 0.4f);
         SplashEffect.Spawn(center, Contact, new Color(0.95f, 0.6f, 0.45f, 0.35f));
         Vector3 origin = Owner.position;
-        Cures.Area(center, Contact, Cure, false, inf => inf.Push(inf.transform.position - origin, PUSH_DISTANCE));
+        Cures.Area(center, Contact, Cure, false, inf => inf.Push(inf.transform.position - origin, Def.Push));
         SFX.Play(SFX.Throw, 0.5f, 0.65f);
         return true;
     }

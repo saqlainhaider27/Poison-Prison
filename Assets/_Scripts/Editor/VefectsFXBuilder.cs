@@ -9,7 +9,7 @@ public static class VefectsFXBuilder {
     private const string SHADER_PATH = "Assets/Vefects/Flipbook VFX/Shared/Shaders/SH_Vefects_Unlit_Flipbook_BIRP_Pro.shader";
     private const string OUT_DIR = "Assets/_Prefabs/FX/Vefects";
     private const string MAT_DIR = "Assets/Materials/FX/Vefects";
-    private const string LIBRARY_PATH = "Assets/_Prefabs/Resources/GameFX.asset";
+    private const string LIBRARY_PATH = "Assets/_SOs/Resources/Visuals/GameFX.asset";
     private const string POTION_PROJECTILE = "Assets/_Prefabs/FX/Potion_Projectile.prefab";
     private const string POTION_PICKUP = "Assets/_Prefabs/Pickups/Pickup_Potion.prefab";
 

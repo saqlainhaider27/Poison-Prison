@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 974aed6109c58ec45aa5a24d0ac3881d, type: 3}
+  m_Name: Throwing Glove
+  m_EditorClassIdentifier: Assembly-CSharp::RelicDef
+  Id: glove
+  Name: Throwing Glove
+  Description: +6% weapon range
+  Icon: {fileID: 21300000, guid: 6536d3a7158996f45911c667f2776435, type: 3}
+  Rarity: 0
+  Changes:
+  - Stat: 5
+    Amount: 6
+    IsFlat: 0
+  EffectAmount: 0
+  EffectExtra: 0
+  Instant: 0
+  InstantAmount: 0
+  Max: 5

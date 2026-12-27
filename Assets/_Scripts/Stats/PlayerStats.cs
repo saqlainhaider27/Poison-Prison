@@ -74,13 +74,13 @@ public class PlayerStats {
         switch (type) {
             case StatType.MoveSpeed:
                 value *= CharacterPassives.Speed;
-                if (HasEffect(TimedEffect.SpeedBurst)) value *= 1.4f;
+                if (HasEffect(TimedEffect.SpeedBurst)) value *= GameData.PowerUp(TimedEffect.SpeedBurst).Multiplier;
                 break;
             case StatType.CoinMultiplier:
-                if (HasEffect(TimedEffect.DoubleCoins)) value *= 2f;
+                if (HasEffect(TimedEffect.DoubleCoins)) value *= GameData.PowerUp(TimedEffect.DoubleCoins).Multiplier;
                 break;
             case StatType.AttackSpeed:
-                if (HasEffect(TimedEffect.RapidFire)) value *= 2f;
+                if (HasEffect(TimedEffect.RapidFire)) value *= GameData.PowerUp(TimedEffect.RapidFire).Multiplier;
                 break;
         }
         return value;

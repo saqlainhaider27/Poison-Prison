@@ -43,7 +43,7 @@ public class Loadout {
     public bool CanSell => _weapons.Count > 1;
 
     public static int PriceOf(WeaponItem item, int wave) => Mathf.RoundToInt(Rarities.Price(item.Rarity, wave) * Characters.WeaponPriceMultiplier);
-    public static int SellValueOf(WeaponItem item, int wave) => PriceOf(item, wave) / 2;
+    public static int SellValueOf(WeaponItem item, int wave) => Mathf.FloorToInt(PriceOf(item, wave) * GameData.Economy.SellPercent / 100f);
 
     private int FindMatch(WeaponItem item, int except = -1) {
         if (item.Rarity >= Rarities.HIGHEST) return -1;

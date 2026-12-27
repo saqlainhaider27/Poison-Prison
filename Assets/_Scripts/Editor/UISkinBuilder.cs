@@ -4,7 +4,7 @@ using UnityEngine;
 
 public static class UISkinBuilder {
     private const string SPRITES = "Assets/kenney_ui-pack-adventure/PNG/Double/";
-    private const string RESOURCES_DIR = "Assets/_Prefabs/Resources";
+    private const string RESOURCES_DIR = "Assets/_SOs/Resources/Visuals";
     private const string SKIN_PATH = RESOURCES_DIR + "/UISkin.asset";
 
     [MenuItem("Tools/Poison Prison/Build UI Skin")]
@@ -12,7 +12,8 @@ public static class UISkinBuilder {
         int imported = ConfigureImports();
 
         if (!AssetDatabase.IsValidFolder(RESOURCES_DIR)) {
-            AssetDatabase.CreateFolder("Assets/_Prefabs", "Resources");
+            Directory.CreateDirectory(RESOURCES_DIR);
+            AssetDatabase.Refresh();
         }
         UISkin skin = AssetDatabase.LoadAssetAtPath<UISkin>(SKIN_PATH);
         if (skin == null) {
